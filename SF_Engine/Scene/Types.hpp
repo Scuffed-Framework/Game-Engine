@@ -22,10 +22,6 @@ namespace SF::Engine
         UUID meshAsset;   // MeshAsset providing `mesh` (null = builtin / none)
         int meshPart = 0; // index into MeshAsset::parts
         UUID albedoAsset; // ImageAsset<Image2d> used as MeshMaterial::albedo (null = none)
-        UUID audioAsset;  // AudioAsset played by this object's AudioClip (null = not an emitter)
-        bool audioLoop   = false;
-        float audioGain  = 1.0f;
-        float audioPitch = 1.0f;
 
         SceneObject(const std::string &objName) : Entity(objName) { AddComponent<MeshMaterial>(); }
 
@@ -42,13 +38,6 @@ namespace SF::Engine
             }
             if (!albedoAsset.IsNull())
                 node.SetAttribute("albedoAsset", albedoAsset);
-            if (!audioAsset.IsNull())
-            {
-                node.SetAttribute("audioAsset", audioAsset);
-                node.SetAttribute("audioLoop", audioLoop);
-                node.SetAttribute("audioGain", audioGain);
-                node.SetAttribute("audioPitch", audioPitch);
-            }
 
             XMLNode tNode = node.AddChild("transform");
             GetComponent<Transform>()->Serialize(tNode);
@@ -67,11 +56,6 @@ namespace SF::Engine
             node.GetAttribute("meshAsset", meshAsset);
             node.GetAttribute("meshPart", meshPart);
             node.GetAttribute("albedoAsset", albedoAsset);
-            node.GetAttribute("audioAsset", audioAsset);
-            node.GetAttribute("audioLoop", audioLoop);
-            node.GetAttribute("audioGain", audioGain);
-            node.GetAttribute("audioPitch", audioPitch);
-
             XMLNode tNode = node.GetChild("transform");
             if (tNode.IsValid())
                 GetComponent<Transform>()->Deserialize(tNode);
