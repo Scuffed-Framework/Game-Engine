@@ -6,6 +6,7 @@
 #include <Math/Vector.hpp>
 #include <Rendering/RHI/Commands/CommandBuffer.hpp>
 #include <Rendering/RHI/Descriptors/BasicDescriptor.hpp>
+#include <Rendering/RHI/RhiImage.hpp>
 #include <filesystem>
 #include <type_traits>
 #include <typeindex>

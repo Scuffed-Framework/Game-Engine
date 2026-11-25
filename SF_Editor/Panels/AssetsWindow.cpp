@@ -1,11 +1,13 @@
 #include "AssetsWindow.hpp"
 #include <Assets/Audio/AudioAsset.hpp>
 #include <Assets/Import/AssetImporter.hpp>
+#include <Assets/Materials/MaterialAsset.hpp>
 #include <Assets/Models/MeshAsset.hpp>
 
 #include <Controllers/CameraController.hpp>
 #include <Engine/Project/Project.hpp>
 
+#include <Gui/DnD.hpp>
 #include <Gui/ImGui/CommonGuiFunctions.hpp>
 #include <Gui/ImGui/ocornut/imgui_impl_vulkan.h>
 
@@ -28,36 +30,22 @@
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-function"
-
 #include <Gui/ImGui/IconHeaders/IconMaterialDesign.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 namespace SF::Engine
 {
     namespace
     {
-        constexpr const char *kTypeFilterNames[] = {"All",
-                                                    "Mesh",
-                                                    "Texture",
-                                                    "Shader",
-                                                    "LuaScript",
-                                                    "CppCode",
-                                                    "VFX",
-                                                    "Audio",
-                                                    "SkeletalAnimation",
-                                                    "Scene",
-                                                    "TemplateAsset",
-                                                    "ConfigFile",
-                                                    "Font",
-                                                    "Material",
-                                                    "Library",
-                                                    "AnimationStateMachine"};
+        // Scene files aren't assets (they live outside AssetController), so they get their own accent.
+        constexpr Vec4 kSceneAccent{1.00f, 0.55f, 0.10f, 1.0f};
 
-        constexpr char kWindowTitle[]   = "Asset Browser";
-        constexpr char kAssetPayload[]  = "SF_ASSET";  // ImGui drag-drop payload: a 16-byte asset UUID
-        constexpr char kFolderPayload[] = "SF_FOLDER"; // payload: UTF-8 path of a folder
-        constexpr char kScenePayload[]  = "SF_SCENE";  // payload: UTF-8 path of a scene file
-        constexpr float kGroundY        = 0.0f;        // placement plane when dropping onto the 3D view
-        constexpr float kMaxPlaceDist   = 500.0f;      // ray hits further than this fall back to a point in front
+        constexpr char kWindowTitle[]       = "Asset Browser";
+        constexpr const char *kAssetPayload = kAssetDragPayload; // a 16-byte asset UUID; shared with the field drawers
+        constexpr char kFolderPayload[]     = "SF_FOLDER";       // payload: UTF-8 path of a folder
+        constexpr char kScenePayload[]      = "SF_SCENE";        // payload: UTF-8 path of a scene file
+        constexpr float kGroundY            = 0.0f;              // placement plane when dropping onto the 3D view
+        constexpr float kMaxPlaceDist       = 500.0f; // ray hits further than this fall back to a point in front
 
         constexpr double kDirPollIntervalSec     = 0.5;
         constexpr float kListPreviewSize         = 50.0f;
@@ -173,130 +161,18 @@ namespace SF::Engine
                    TryVisit<Cubemap>(asset, fn);
         }
 
-        const char *GetAssetIcon(AssetType type)
+        // Icon / label / accent all come from the asset's registered class (AssetBase::GetAssetClass).
+        const char *GetAssetIcon(const AssetBase &asset)
         {
-            switch (type)
-            {
-                case AssetType::Texture:
-                    return ICON_MD_IMAGE;
-                case AssetType::Mesh:
-                    return ICON_MD_3D_ROTATION;
-                case AssetType::Shader:
-                    return ICON_MD_CODE;
-                case AssetType::Material:
-                    return ICON_MD_PALETTE;
-                case AssetType::Audio:
-                    return ICON_MD_AUDIO_FILE;
-                case AssetType::Scene:
-                    return ICON_MD_WEB;
-                case AssetType::Font:
-                    return ICON_MD_FONT_DOWNLOAD;
-                case AssetType::LuaScript:
-                case AssetType::CppCode:
-                    return ICON_MD_TERMINAL;
-                default:
-                    return ICON_MD_INSERT_DRIVE_FILE;
-            }
+            const char *glyph = asset.GetAssetClass().glyph;
+            return glyph ? glyph : ICON_MD_INSERT_DRIVE_FILE;
         }
 
-        const char *GetAssetTypeName(AssetType type)
-        {
-            // TODO: find a way to get rid of this, AssetType shouldn't exist. All asset types should be a class
-            // Unreal style!
-            switch (type)
-            {
-                case AssetType::Mesh:
-                    return "Mesh";
-                case AssetType::Texture:
-                    return "Texture";
-                case AssetType::Shader:
-                    return "Shader";
-                case AssetType::LuaScript:
-                    return "Lua Script";
-                case AssetType::CppCode:
-                    return "C++ Code";
-                case AssetType::VFX:
-                    return "VFX";
-                case AssetType::Audio:
-                    return "Audio";
-                case AssetType::SkeletalAnimation:
-                    return "Skeletal Animation";
-                case AssetType::Scene:
-                    return "Scene";
-                case AssetType::TemplateAsset:
-                    return "Template";
-                case AssetType::ConfigFile:
-                    return "Config";
-                case AssetType::Font:
-                    return "Font";
-                case AssetType::Material:
-                    return "Material";
-                case AssetType::Library:
-                    return "Library";
-                case AssetType::AnimationStateMachine:
-                    return "Animation State Machine";
-                default:
-                    return "Unknown";
-            }
-        }
+        const char *GetAssetTypeName(const AssetBase &asset) { return asset.GetAssetClass().displayName.c_str(); }
 
-        const char *GetFormatName(VkFormat format)
+        Vec4 ClassAccent(const AssetClassInfo &info)
         {
-            switch (format)
-            {
-                case VK_FORMAT_R8G8B8A8_UNORM:
-                    return "RGBA8_UNORM";
-                case VK_FORMAT_R8G8B8_UNORM:
-                    return "RGB8_UNORM";
-                case VK_FORMAT_R8G8_UNORM:
-                    return "RG8_UNORM";
-                case VK_FORMAT_R8_UNORM:
-                    return "R8_UNORM";
-                case VK_FORMAT_R16G16B16A16_SFLOAT:
-                    return "RGBA16_SFLOAT";
-                case VK_FORMAT_R32G32B32A32_SFLOAT:
-                    return "RGBA32_SFLOAT";
-                case VK_FORMAT_BC1_RGB_UNORM_BLOCK:
-                    return "BC1_RGB";
-                case VK_FORMAT_BC3_UNORM_BLOCK:
-                    return "BC3_UNORM";
-                default:
-                    return "Unknown Format";
-            }
-        }
-
-        const char *GetFilterName(VkFilter filter)
-        {
-            switch (filter)
-            {
-                case VK_FILTER_NEAREST:
-                    return "Nearest";
-                case VK_FILTER_LINEAR:
-                    return "Linear";
-                case VK_FILTER_CUBIC_IMG:
-                    return "Cubic";
-                default:
-                    return "Unknown";
-            }
-        }
-
-        const char *GetAddressModeName(VkSamplerAddressMode mode)
-        {
-            switch (mode)
-            {
-                case VK_SAMPLER_ADDRESS_MODE_REPEAT:
-                    return "Repeat";
-                case VK_SAMPLER_ADDRESS_MODE_MIRRORED_REPEAT:
-                    return "Mirrored Repeat";
-                case VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE:
-                    return "Clamp to Edge";
-                case VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER:
-                    return "Clamp to Border";
-                case VK_SAMPLER_ADDRESS_MODE_MIRROR_CLAMP_TO_EDGE:
-                    return "Mirror Clamp to Edge";
-                default:
-                    return "Unknown";
-            }
+            return {info.accent[0], info.accent[1], info.accent[2], info.accent[3]};
         }
     } // namespace
 
@@ -471,6 +347,19 @@ namespace SF::Engine
 
     void AssetBrowser::DrawCreateAssetItems()
     {
+        if (ImGui::MenuItem(ICON_MD_PALETTE " Material"))
+        {
+            const auto dir = m_currentPath.empty() ? ProjectManager::Get()->GetProjectAssetPath() : m_currentPath;
+            if (const auto material = MaterialAsset::Create(dir, "NewMaterial"))
+            {
+                m_selectedAsset = material->uuid;
+                m_dirDirty      = true;
+                BeginRenameAsset(material);
+            } else
+                SetStatus("Could not create a material in this folder", true);
+        }
+        ImGui::Separator();
+
         if (ImGui::MenuItem(ICON_MD_CROP_ORIGINAL " Image2D"))
             CreateImageAsset<Image2d>();
         if (ImGui::MenuItem(ICON_MD_CROP " Image3D"))
@@ -557,10 +446,18 @@ namespace SF::Engine
 
         ImGui::SameLine();
 
-        int currentType = static_cast<int>(m_typeFilter) + 1; // +1 because -1 = All
+        // Filter by asset class: the list is whatever is registered, so new asset classes show up by themselves.
+        const auto &classes = AssetClassRegistry::Get().All();
         ImGui::SetNextItemWidth(180);
-        if (ImGui::Combo("##typefilter", &currentType, kTypeFilterNames, IM_ARRAYSIZE(kTypeFilterNames)))
-            m_typeFilter = static_cast<AssetType>(currentType - 1);
+        if (ImGui::BeginCombo("##typefilter", m_typeFilter ? m_typeFilter->displayName.c_str() : "All"))
+        {
+            if (ImGui::Selectable("All", m_typeFilter == nullptr))
+                m_typeFilter = nullptr;
+            for (const AssetClassInfo *info: classes)
+                if (ImGui::Selectable(info->displayName.c_str(), m_typeFilter == info))
+                    m_typeFilter = info;
+            ImGui::EndCombo();
+        }
 
         ImGui::EndGroup();
     }
@@ -751,7 +648,7 @@ namespace SF::Engine
 
     bool AssetBrowser::ShouldShowAsset(const std::shared_ptr<AssetBase> &asset) const
     {
-        if (m_typeFilter != kAllTypes && asset->type != m_typeFilter)
+        if (m_typeFilter && asset->GetAssetClass().typeName != m_typeFilter->typeName)
             return false;
         // Imported assets live next to their .meta; show them only in their own folder.
         // Assets without a source file (procedural) show everywhere, as before.
@@ -803,29 +700,8 @@ namespace SF::Engine
     namespace
     {
         // Type colour shown as the bar under a card's thumbnail (same idea as the Unreal content browser).
-        Vec4 AssetAccent(const AssetType type)
-        {
-            switch (type)
-            {
-                case AssetType::Texture:
-                    return {0.89f, 0.34f, 0.34f, 1.0f};
-                case AssetType::Mesh:
-                    return {0.35f, 0.62f, 0.95f, 1.0f};
-                case AssetType::Audio:
-                    return {1.00f, 0.72f, 0.12f, 1.0f};
-                case AssetType::Scene:
-                    return {1.00f, 0.55f, 0.10f, 1.0f};
-                case AssetType::Shader:
-                    return {0.65f, 0.45f, 0.95f, 1.0f};
-                case AssetType::Material:
-                    return {0.35f, 0.80f, 0.40f, 1.0f};
-                case AssetType::LuaScript:
-                case AssetType::CppCode:
-                    return {0.40f, 0.85f, 0.85f, 1.0f};
-                default:
-                    return {0.60f, 0.60f, 0.60f, 1.0f};
-            }
-        }
+        // Comes from the asset's registered class.
+        Vec4 AssetAccent(const AssetBase &asset) { return ClassAccent(asset.GetAssetClass()); }
 
         uint32_t ToU32(const Vec4 &c) { return ImGui::ColorConvertFloat4ToU32(c); }
     } // namespace
@@ -953,7 +829,7 @@ namespace SF::Engine
         CardDesc card;
         card.name        = scene.name;
         card.typeLabel   = "Scene";
-        card.accent      = AssetAccent(AssetType::Scene);
+        card.accent      = kSceneAccent;
         card.selected    = !m_selectedAsset && m_selectedPath == scene.path;
         card.highlighted = IsFileCurrentCurrentScene(scene.path);
         card.editing     = editing;
@@ -984,7 +860,7 @@ namespace SF::Engine
 
         CardDesc card;
         card.typeLabel  = "Scene";
-        card.accent     = AssetAccent(AssetType::Scene);
+        card.accent     = kSceneAccent;
         card.editing    = true;
         card.thumbScale = 0.7f;
         if (m_icons.scene)
@@ -1005,8 +881,8 @@ namespace SF::Engine
 
         CardDesc card;
         card.name      = asset->name;
-        card.typeLabel = GetAssetTypeName(asset->type);
-        card.accent    = AssetAccent(asset->type);
+        card.typeLabel = GetAssetTypeName(*asset);
+        card.accent    = AssetAccent(*asset);
         card.selected  = m_selectedAsset && *m_selectedAsset == asset->uuid;
         card.editing   = editing;
         // Drag onto a folder to move it, or onto the 3D view to place it; see ProcessSceneAssetDrag().
@@ -1018,19 +894,14 @@ namespace SF::Engine
         {
             card.thumbTex  = tex;
             card.thumbSize = texSize;
-        } else if (asset->type == AssetType::Audio && m_icons.audio)
+        } else if (IsAsset<AudioAsset>(asset) && m_icons.audio)
         {
             card.thumbTex   = m_icons.audio->GetTexID();
             card.thumbSize  = Vec2(1.0f, 1.0f);
             card.thumbScale = 0.7f;
-        } else if (asset->type == AssetType::Scene && m_icons.scene)
-        {
-            card.thumbTex   = m_icons.scene->GetTexID();
-            card.thumbSize  = Vec2(1.0f, 1.0f);
-            card.thumbScale = 0.7f;
         } else
         {
-            card.glyph = GetAssetIcon(asset->type);
+            card.glyph = GetAssetIcon(*asset);
         }
 
         if (const CardResult r = DrawCard(card); r.clicked || r.rightClicked)
@@ -1047,12 +918,7 @@ namespace SF::Engine
         if (m_showThumbnails && TryDrawThumbnail(asset, size))
             return;
 
-        if (asset->type == AssetType::Scene && m_icons.scene)
-        {
-            ImGui::Image(m_icons.scene->GetTexID(), size);
-            return;
-        }
-        if (asset->type == AssetType::Audio && m_icons.audio)
+        if (IsAsset<AudioAsset>(asset) && m_icons.audio)
         {
             ImGui::Image(m_icons.audio->GetTexID(), size);
             return;
@@ -1070,7 +936,7 @@ namespace SF::Engine
         ImGui::Button(id, size);
         ImGui::PopStyleColor();
 
-        const char *icon = GetAssetIcon(asset->type);
+        const char *icon = GetAssetIcon(*asset);
         const Vec2 glyph = ImGui::CalcTextSize(icon);
         const Vec2 min   = ImGui::GetItemRectMin();
         const Vec2 max   = ImGui::GetItemRectMax();
@@ -1363,7 +1229,7 @@ namespace SF::Engine
         }
 
         ImGui::TableSetColumnIndex(2);
-        ImGui::TextUnformatted(GetAssetTypeName(asset->type));
+        ImGui::TextUnformatted(GetAssetTypeName(*asset));
 
         ImGui::TableSetColumnIndex(3);
         if (ImGui::SmallButton(ICON_MD_OPEN_IN_NEW "##open"))
@@ -1381,7 +1247,7 @@ namespace SF::Engine
     void AssetBrowser::DrawSmallPreview(const std::shared_ptr<AssetBase> &asset)
     {
         constexpr Vec2 size(kListPreviewSize, kListPreviewSize);
-        if (asset->type == AssetType::Audio && m_icons.audio)
+        if (IsAsset<AudioAsset>(asset) && m_icons.audio)
         {
             ImGui::Image(m_icons.audio->GetTexID(), size);
             return;
@@ -1397,6 +1263,8 @@ namespace SF::Engine
         const auto asset = AssetController::Get()->FindByUUID(*m_selectedAsset);
         if (!asset)
             ImGui::TextColored(kErrorColor, "%s", ICON_MD_ERROR " Asset not found");
+        else if (const auto material = Reflection::rtti_pointer_cast<MaterialAsset>(asset))
+            DrawMaterialDetails(material);
         else if (!VisitImageAsset(asset, [this](const auto &image) { DrawImageDetails(image); }))
             DrawGenericAssetDetails(asset);
 
@@ -1430,7 +1298,7 @@ namespace SF::Engine
         if (BeginPropertyTable("ImageProperties"))
         {
             PropertyRow(ICON_MD_TITLE " Name", asset->name);
-            PropertyRow(ICON_MD_CATEGORY " Type", GetAssetTypeName(asset->type));
+            PropertyRow(ICON_MD_CATEGORY " Type", GetAssetTypeName(*asset));
 
             if (tex)
             {
@@ -1438,11 +1306,11 @@ namespace SF::Engine
 
                 PropertyRow(ICON_MD_CROP_ORIGINAL " Dimensions",
                             std::to_string(extent.x) + "x" + std::to_string(extent.y) + "x" + std::to_string(extent.z));
-                PropertyRow(ICON_MD_FORMAT_COLOR_FILL " Format", GetFormatName(tex->GetFormat()));
+                PropertyRow(ICON_MD_FORMAT_COLOR_FILL " Format", Reflection::enum_name(tex->GetFormat()));
                 PropertyRow(ICON_MD_LAYERS " Mip Levels", std::to_string(tex->GetMipLevels()));
                 PropertyRow(ICON_MD_VIEW_COLUMN " Array Layers", std::to_string(tex->GetArrayLevels()));
-                PropertyRow(ICON_MD_FILTER " Filter", GetFilterName(tex->GetFilter()));
-                PropertyRow(ICON_MD_BORDER_ALL " Address Mode", GetAddressModeName(tex->GetAddressMode()));
+                PropertyRow(ICON_MD_FILTER " Filter", Reflection::enum_name(tex->GetFilter()));
+                PropertyRow(ICON_MD_BORDER_ALL " Address Mode", Reflection::enum_name(tex->GetAddressMode()));
                 PropertyRow(ICON_MD_LABEL " Samples", std::to_string(tex->GetSamples()));
                 PropertyRow(ICON_MD_SETTINGS " Usage", ToHex(static_cast<uint32_t>(tex->GetUsage())));
             }
@@ -1456,6 +1324,59 @@ namespace SF::Engine
         ImGui::EndGroup();
     }
 
+    // Material editor. Texture slots are drop targets for Texture assets dragged from the browser; edits apply
+    // live (every mesh using the material shares it) and are written to the .material file by Save.
+    void AssetBrowser::DrawMaterialDetails(const std::shared_ptr<MaterialAsset> &material)
+    {
+        ImGui::BeginGroup();
+        ImGui::PushID("MaterialEditor");
+
+        Heading(ICON_MD_PALETTE " Material");
+        ImGui::Separator();
+        ImGui::TextUnformatted(material->name.c_str());
+        ImGui::TextDisabled("Drag this onto a Mesh's Material field to use it.");
+        ImGui::Spacing();
+
+        bool changed = false;
+
+        Vec4 color(material->baseColor.r, material->baseColor.g, material->baseColor.b, material->baseColor.a);
+        if (ImGui::ColorEdit4("Base Color", glm::value_ptr(color)))
+        {
+            material->baseColor = Color(color);
+            changed             = true;
+        }
+        changed |= ImGui::SliderFloat("Roughness", &material->roughnessFactor, 0.0f, 1.0f);
+        changed |= ImGui::SliderFloat("Metallic", &material->metallicFactor, 0.0f, 1.0f);
+        changed |= ImGui::SliderFloat("AO", &material->aoFactor, 0.0f, 1.0f);
+        changed |= ImGui::DragFloat("Emissive", &material->emissiveFactor, 0.05f, 0.0f, 1000.0f);
+
+        ImGui::Spacing();
+        ImGui::SeparatorText("Textures");
+
+        const auto slot = [&](const char *label, AssetRef<ImageAsset<Image2d>> &ref)
+        {
+            ImGui::AlignTextToFramePadding();
+            ImGui::TextUnformatted(label);
+            ImGui::SameLine(100.0f);
+            ImGui::PushID(label);
+            changed |= DrawAssetRefField<ImageAsset<Image2d>>(ref);
+            ImGui::PopID();
+        };
+        slot("Albedo", material->albedo);
+        slot("Normal", material->normal);
+        slot("Rough/Metal/AO", material->pbr);
+        slot("Emissive", material->emissive);
+
+        if (changed)
+            material->MarkDirty();
+
+        ImGui::Separator();
+        DrawActionButtons(material);
+
+        ImGui::PopID();
+        ImGui::EndGroup();
+    }
+
     void AssetBrowser::DrawGenericAssetDetails(const std::shared_ptr<AssetBase> &asset)
     {
         ImGui::BeginGroup();
@@ -1466,7 +1387,7 @@ namespace SF::Engine
         if (BeginPropertyTable("AssetProperties"))
         {
             PropertyRow(ICON_MD_TITLE " Name", asset->name);
-            PropertyRow(ICON_MD_CATEGORY " Type", GetAssetTypeName(asset->type));
+            PropertyRow(ICON_MD_CATEGORY " Type", GetAssetTypeName(*asset));
             PropertyRow(ICON_MD_TAG " UUID", asset->uuid.ToString());
             if (!asset->assetPath.empty())
                 PropertyRow(ICON_MD_INSERT_DRIVE_FILE " Source", asset->assetPath.filename().string());
@@ -1475,18 +1396,13 @@ namespace SF::Engine
             {
                 if (model->IsLoaded())
                 {
-                    uint32_t verts = 0, tris = 0;
-                    for (const auto &p: model->parts)
-                    {
-                        verts += p.vertexCount;
-                        tris += p.triangleCount;
-                    }
                     const Vec3 size = model->boundsMax - model->boundsMin;
                     char dims[96];
                     snprintf(dims, sizeof(dims), "%.2f x %.2f x %.2f", size.x, size.y, size.z);
-                    PropertyRow(ICON_MD_VIEW_IN_AR " Parts", std::to_string(model->parts.size()));
-                    PropertyRow(ICON_MD_SCATTER_PLOT " Vertices", std::to_string(verts));
-                    PropertyRow(ICON_MD_CHANGE_HISTORY " Triangles", std::to_string(tris));
+                    PropertyRow(ICON_MD_ACCOUNT_TREE " Nodes", std::to_string(model->nodes.size()));
+                    PropertyRow(ICON_MD_VIEW_IN_AR " Meshes", std::to_string(model->GetMeshCount()));
+                    PropertyRow(ICON_MD_SCATTER_PLOT " Vertices", std::to_string(model->GetVertexCount()));
+                    PropertyRow(ICON_MD_CHANGE_HISTORY " Triangles", std::to_string(model->GetTriangleCount()));
                     PropertyRow(ICON_MD_STRAIGHTEN " Size", dims);
                     if (model->animationCount > 0)
                         PropertyRow(ICON_MD_WARNING " Animations",
@@ -1530,8 +1446,7 @@ namespace SF::Engine
     {
         static_assert(std::is_base_of_v<Image, TImage>, "TImage must derive from Image");
 
-        auto asset = AssetController::Get()->RegisterAsset<ImageAsset<TImage>>(
-                "New" + std::string(GetAssetTypeName(AssetType::Texture)));
+        auto asset = AssetController::Get()->RegisterAsset<ImageAsset<TImage>>("NewTexture");
 
         // Only 3D images take a 3D extent. Cubemap uses 2D dimensions (square face size).
         if constexpr (std::is_same_v<TImage, Image3d>)

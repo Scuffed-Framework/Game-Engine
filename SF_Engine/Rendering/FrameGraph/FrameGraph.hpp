@@ -142,6 +142,22 @@ namespace SF::Engine
         [[nodiscard]] ResourceHandle RequireResource(std::string_view name) const;
 
         /**
+         * Calls the resource's resolver. If outGeneration is given it receives a counter that
+         * changes whenever the resolved view changes OR RenderSystem's attachment generation
+         * changes (view handles alone can be recycled by the driver, so they're not trusted).
+         * Descriptor holders compare this instead of hand-rolled lastImage_/lastGeneration_ pairs
+         * (see GraphDescriptorSet). Render-thread only.
+         */
+        [[nodiscard]] Texture Resolve(ResourceHandle resource, uint64_t *outGeneration = nullptr) const;
+
+        [[nodiscard]] uint64_t GetGeneration(ResourceHandle resource) const
+        {
+            uint64_t g = 0;
+            (void) Resolve(resource, &g);
+            return g;
+        }
+
+        /**
          * Wraps an already-registered EngineRenderpass (owned by EngineRenderpassManager) as a
          * graph node. Call once per pass, right after EngineRenderpassManager::Add<T>() is a
          * natural spot, then declare its resource dependencies with Read/Write/Create before
@@ -204,6 +220,11 @@ namespace SF::Engine
             std::string name;
             std::function<Texture()> resolve;
             ResourceState state{}; // persists across frames/Compile() calls
+
+            // Change tracking for Resolve(); mutable because Resolve() is logically const.
+            mutable VkImageView lastView               = VK_NULL_HANDLE;
+            mutable uint64_t seenAttachmentGeneration  = 0;
+            mutable uint64_t generation                = 1;
         };
 
         struct PendingBarrier

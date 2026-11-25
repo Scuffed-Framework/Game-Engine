@@ -210,6 +210,8 @@ namespace SF::Engine
     {
         if (projectWindowOpen)
         {
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 1.0f);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 2.0f);
 
             EnsureRecentProjectsLoaded();
             EnsureTemplatesLoaded();
@@ -500,6 +502,8 @@ namespace SF::Engine
             }
 
             ImGui::End();
+            ImGui::PopStyleVar();
+            ImGui::PopStyleVar();
         }
     }
 

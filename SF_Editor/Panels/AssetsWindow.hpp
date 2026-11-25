@@ -115,8 +115,6 @@ namespace SF::Engine
             std::shared_ptr<Image2d> save, newFile, hpp, h, folder, file, c, cpp, scene, audio;
         };
 
-        static constexpr AssetType kAllTypes = static_cast<AssetType>(-1);
-
         // ---- layout
         void EnsureIconsLoaded();
         void DrawContent();
@@ -173,6 +171,7 @@ namespace SF::Engine
         //  details panel
         void DrawDetailsPanel();
         void DrawGenericAssetDetails(const std::shared_ptr<AssetBase> &asset);
+        void DrawMaterialDetails(const std::shared_ptr<class MaterialAsset> &material);
 
         template<typename TImage>
         void DrawImageDetails(const std::shared_ptr<ImageAsset<TImage>> &asset);
@@ -232,7 +231,7 @@ namespace SF::Engine
         // filtering
         char m_searchBuffer[256] = {};
         std::string m_searchFilter; // lower-cased copy of m_searchBuffer
-        AssetType m_typeFilter = kAllTypes;
+        const AssetClassInfo *m_typeFilter = nullptr; // null = every class
 
         // selection + previews
         std::optional<UUID> m_selectedAsset;

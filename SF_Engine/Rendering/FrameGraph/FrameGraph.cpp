@@ -5,6 +5,7 @@
 #include <set>
 
 #include <Engine/Log/Log.hpp>
+#include <Rendering/RenderSystem.hpp>
 
 namespace SF::Engine
 {
@@ -36,6 +37,29 @@ namespace SF::Engine
         assert(handle != static_cast<ResourceHandle>(-1) &&
                "FrameGraph::RequireResource: no resource registered with this name");
         return handle;
+    }
+
+    Texture FrameGraph::Resolve(ResourceHandle resource, uint64_t *outGeneration) const
+    {
+        assert(resource < resources.size() && "FrameGraph::Resolve: invalid resource handle");
+        const auto &entry = resources[resource];
+        const Texture tex = entry.resolve ? entry.resolve() : Texture{};
+
+        // "Same resource" = same view AND same engine attachment generation. A recycled view
+        // handle value after a rebuild would otherwise look unchanged and leave descriptors
+        // pointing at a destroyed image (the GPU-hang bug RenderSystem::GetAttachmentGeneration()
+        // exists to prevent). Over-invalidates on resize, which only costs a descriptor rewrite.
+        const uint64_t attachmentGen = RenderSystem::Get()->GetAttachmentGeneration();
+        if (entry.seenAttachmentGeneration != attachmentGen || entry.lastView != tex.view)
+        {
+            entry.seenAttachmentGeneration = attachmentGen;
+            entry.lastView                 = tex.view;
+            ++entry.generation;
+        }
+
+        if (outGeneration)
+            *outGeneration = entry.generation;
+        return tex;
     }
 
     FrameGraphRenderpassNode &FrameGraph::AddPass(std::string_view name, EngineRenderpass &pass)

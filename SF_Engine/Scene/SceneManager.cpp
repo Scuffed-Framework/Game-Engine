@@ -29,8 +29,7 @@ namespace SF::Engine
         //   1. SceneManager() makes one scene, stores it in `scene`
         //   2. Engine::Engine() makes another and calls SetScene(), which
         //      move-assigns `scene`, destroying the first one mid-construction.
-        // That destruction fires ~Scene() -> ~vector<SceneLight> -> ~SceneLight
-        // -> vtable dispatch into garbage -> 0xC0000005.
+        // That destruction fires ~Scene()
     }
 
     void SceneManager::ApplyPendingOpen()

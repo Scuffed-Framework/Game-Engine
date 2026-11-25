@@ -15,6 +15,7 @@
 
 namespace SF::Engine
 {
+    // Todo: use stuff from RHI
     enum class PixelType : uint8_t
     {
         UInt8   = 0, // normalized [0,1]

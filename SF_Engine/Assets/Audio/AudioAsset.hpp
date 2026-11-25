@@ -20,7 +20,7 @@ namespace SF::Engine
     {
         SF_RTTI(AudioAsset, AssetBase)
     public:
-        AudioAsset() { type = AssetType::Audio; }
+        AudioAsset() = default;
 
         AudioImportSettings settings;
 

@@ -400,9 +400,8 @@ namespace SF::Engine
                 }
                 if (ImGui::MenuItem("Cube"))
                 {
-                    SceneObject *cube    = scene->AddObject("Cube");
-                    cube->meshSourcePath = "__cube__";
-                    m_needsRefresh       = true;
+                    scene->AddBuiltinMesh("Cube", "__cube__");
+                    m_needsRefresh = true;
                 }
 
                 ImGui::Separator();

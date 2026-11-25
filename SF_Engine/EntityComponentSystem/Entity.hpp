@@ -20,14 +20,6 @@ namespace SF::Engine
 
     using EntityId                          = uint64_t;
     constexpr std::uint64_t InvalidEntityId = 0u; // should do the trick
-    /**
-     * @brief Tag component that presence/state of enabled flag. Entities
-     * without it are implicitly enabled; only add when something toggles it.
-     */
-    struct EnabledComponent
-    {
-        bool enabled = true;
-    };
 
     class Transform;
     class EntityRegistry;
