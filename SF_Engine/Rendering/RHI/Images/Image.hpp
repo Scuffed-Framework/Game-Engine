@@ -21,7 +21,6 @@
 #include <Assets/AssetPipeline.hpp>
 
 SF_REFLECT_EXTERNAL_TYPE(VkExtent3D)
-
 SF_REFLECT_EXTERNAL_TYPE(VkExtent2D)
 SF_REFLECT_EXTERNAL_TYPE(ImTextureID)
 

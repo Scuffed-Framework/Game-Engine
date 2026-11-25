@@ -1,7 +1,6 @@
 #pragma once
 
 #include <Engine/Module.hpp>
-#include <Platform/Windowing/Surface.hpp>
 #include <Platform/Windowing/WindowManager.hpp>
 #include "RHI/Adapter/Instance.hpp"
 #include "RHI/Adapter/LogicalDevice.hpp"
@@ -10,6 +9,7 @@
 #include "RHI/Commands/CommandBuffer.hpp"
 #include "RHI/Commands/CommandPool.hpp"
 #include "RHI/Renderpass/RhiSwapchain.hpp"
+#include "RHI/Surface/Surface.hpp"
 #include "Renderer.hpp"
 
 #include <Communication/Delegates/MultiCastDelegate.hpp>
@@ -68,7 +68,8 @@ namespace SF::Engine
         /**
          * @brief Get or create command pool for current thread
          */
-        const std::shared_ptr<CommandPool> &GetCommandPool(const std::thread::id &threadId = std::this_thread::get_id());
+        const std::shared_ptr<CommandPool> &
+        GetCommandPool(const std::thread::id &threadId = std::this_thread::get_id());
 
         /**
          * @brief Get render stage by index
@@ -323,12 +324,13 @@ namespace SF::Engine
         inline bool AreExtensionsSupported(std::initializer_list<std::string_view> required)
         {
             return std::ranges::all_of(required,
-                                  [&](std::string_view req)
-                                  {
-                                      return std::ranges::any_of(RenderSystem::Get()->GetPhysicalDevice()->GetExtensions(),
-                                                            [&](const VkExtensionProperties &ext)
-                                                            { return req == ext.extensionName; });
-                                  });
+                                       [&](std::string_view req)
+                                       {
+                                           return std::ranges::any_of(
+                                                   RenderSystem::Get()->GetPhysicalDevice()->GetExtensions(),
+                                                   [&](const VkExtensionProperties &ext)
+                                                   { return req == ext.extensionName; });
+                                       });
         }
 
         /**
@@ -343,7 +345,7 @@ namespace SF::Engine
             for (std::string_view req: required)
             {
                 if (!std::ranges::any_of(RenderSystem::Get()->GetPhysicalDevice()->GetExtensions(),
-                                    [&](const VkExtensionProperties &ext) { return req == ext.extensionName; }))
+                                         [&](const VkExtensionProperties &ext) { return req == ext.extensionName; }))
                 {
                     missing.emplace_back(req);
                 }
