@@ -455,6 +455,9 @@ namespace SF::Engine
         ubo.cloudCurlNoiseScale = cloudCurlNoiseScale;
         ubo.cloudBaseNoiseScale = cloudBaseNoiseScale;
         ubo.cloudWeatherUVScale = cloudWeatherUVScale;
+        ubo.precipitationBias   = precipitationBias;
+        ubo.FadeDistance2d      = FadeDistance2d;
+        ubo.fadeSmoothDist      = fadeSmoothDist;
 
         ubo.time   = totalTime_;
         ubo.Wind   = Wind;
@@ -491,7 +494,7 @@ namespace SF::Engine
         ImGui::SliderInt("Light March Steps", &lightMarchSteps, 2, 32);
         ImGui::SliderFloat("Base Noise Scale", &cloudBaseNoiseScale, 0.1f, 10.0f);
         ImGui::SliderFloat("Detail Scale", &cloudDetailScale, 0.1f, 10.0f);
-        ImGui::SliderFloat("Curl Noise Scale", &cloudCurlNoiseScale, 0.0f, 5.0f);
+        ImGui::SliderFloat("Curl Strength", &cloudCurlNoiseScale, 0.0f, 5.0f);
         ImGui::SliderFloat("Weather UV Scale", &cloudWeatherUVScale, 0.1f, 10.0f);
         ImGui::Separator();
         ImGui::TextUnformatted("Multiple scattering (Oz octaves)");
@@ -499,6 +502,10 @@ namespace SF::Engine
         ImGui::SliderFloat("MS Attenuation (a)", &msAttenuation, 0.01f, 1.0f);
         ImGui::SliderFloat("MS Contribution (b)", &msContribution, 0.0f, 1.0f);
         ImGui::SliderFloat("MS Phase Atten (c)", &msPhaseAttenuation, 0.0f, 1.0f);
+        ImGui::Separator();
+        ImGui::TextUnformatted("Real <-> fake (2D) cloud distance fade (m from camera)");
+        ImGui::SliderFloat("Fade Start", &FadeDistance2d, 1000.0f, 100000.0f);
+        ImGui::SliderFloat("Fade Width", &fadeSmoothDist, 500.0f, 100000.0f);
         ImGui::Separator();
         ImGui::TextUnformatted("2D <-> volumetric transition (altitude, m)");
         ImGui::SliderFloat("Transition Start", &transitionStartAltitude, 1000.0f, 100000.0f);

@@ -16,9 +16,6 @@ namespace SF::Engine
     /**
      * @brief Geometry pass : writes the GBuffer (deferred pipeline).
      *
-     * Use this with LightingRenderer's deferred path.
-     * For simple forward rendering, use LitMeshSFERenderpass instead.
-     *
      * Render stage expected (stage 0):
      *   attach 0  "gbuf_depth"  Depth
      *   attach 1  "gbuf_albedo" Image VK_FORMAT_R8G8B8A8_UNORM

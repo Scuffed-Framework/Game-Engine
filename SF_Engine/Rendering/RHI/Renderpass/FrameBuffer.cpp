@@ -3,7 +3,6 @@
 #include <Rendering/FrameGraph/Stage.hpp>
 #include <Rendering/RenderSystem.hpp>
 #include "RhiRenderpass.hpp"
-#include "Scene/Types.hpp"
 
 namespace SF::Engine
 {

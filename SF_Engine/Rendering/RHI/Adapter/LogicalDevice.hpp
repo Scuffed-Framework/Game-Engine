@@ -8,7 +8,6 @@
 
 namespace SF::Engine
 {
-
     class Instance;
     class PhysicalDevice;
 

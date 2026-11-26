@@ -87,14 +87,16 @@ namespace SF::Engine
 
         float densityScale        = 1.0f;
         float coverage            = 0.5;
-        float cloudDetailScale    = 3.0f; // 1/km (posKm * scale): 333 m detail tile; see DetailNoise.shader for why it isn't finer
+        float cloudDetailScale    = 2.0f; // 1/km (posKm * scale): 500 m detail tile, ~250 m dominant puffs; see DetailNoise.shader
         float cloudBaseNoiseScale = 1.0f;
-        float cloudCurlNoiseScale = 1.0f;
+        float cloudCurlNoiseScale = 1.0f; // curl displacement STRENGTH (0 = off)
 
         float cloudWeatherUVScale = 0.020f; // 1/km: one weather tile = 50 km
         float precipitationBias   = 1.0f;
-        float FadeDistance2d      = 1.0f;
-        float fadeSmoothDist      = 1.0f;
+        // Real (volumetric) <-> fake (2D) clouds, metres along the view ray: real clouds start fading at FadeDistance2d and are gone
+        // FadeDistance2d + fadeSmoothDist from the camera; the 2D layer (same density field, same height) takes over beyond.
+        float FadeDistance2d      = 15000.0f;
+        float fadeSmoothDist      = 10000.0f;
         float time{};
         float sdfRangeMetres{};
         Vec2 Wind    = Vec2{0, 0};

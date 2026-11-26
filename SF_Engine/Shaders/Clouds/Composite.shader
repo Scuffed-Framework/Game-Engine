@@ -59,13 +59,21 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
         float3 rgb = cloudColor.rgb;
         float trans = cloudColor.a;
 
+        // Tonemap the cloud's own colour, NOT the premultiplied value. rgb is radiance x opacity; 1-exp(-x) is concave, so applying it
+        // to the premultiplied value squashed the opaque core but left partially covered edge pixels nearly linear: after the blend the
+        // rim came out brighter than the body ("edges too bright"). Un-premultiply, tonemap, re-premultiply.
+        {
+            const float cloudAlpha = saturate(1.0 - trans);
+            const float3 cloudCol = rgb / max(cloudAlpha, 1e-3);
+            rgb = (1.0 - exp(-cloudCol * kCloudExposure)) * cloudAlpha;
+        }
+
         if (fogColor.a >= 0.0f)
         {
-            rgb = rgb * fogColor.a + max(float3(0.0f), fogColor.rgb);
+            rgb = rgb * fogColor.a + (1.0 - exp(-max(float3(0.0f), fogColor.rgb) * kCloudExposure));
             trans *= fogColor.a;
         }
 
-        rgb = 1.0 - exp(-rgb * kCloudExposure); // same tonemap the sky uses (1-exp), so clouds don't blow out against it
         outColor = float4(rgb, saturate(1.0 - trans));
     }
 

@@ -2,7 +2,6 @@
 #include <Gui/ImGui/ImGuiSFERenderpass.hpp>
 #include <Platform/Windowing/WindowManager.hpp>
 #include <Rendering/FrameGraph/Stage.hpp>
-#include <Rendering/Lighting/Lighting.hpp>
 #include <Rendering/Lighting/LightingTypes.hpp>
 #include <Rendering/Mesh/MeshFactory.hpp>
 #include <Rendering/Renderer.hpp>
@@ -230,10 +229,10 @@ namespace SF::Engine
 
                 if (node.mesh)
                 {
-                    auto *mesh      = e->AddComponent<Mesh>();
-                    mesh->ID        = model->uuid;
-                    mesh->assetNode = static_cast<int32_t>(i);
-                    mesh->gpu       = node.mesh; // already uploaded, nothing left to resolve
+                    auto *mesh            = e->AddComponent<Mesh>();
+                    mesh->ID              = model->uuid;
+                    mesh->assetNode       = static_cast<int32_t>(i);
+                    mesh->gpu             = node.mesh; // already uploaded, nothing left to resolve
                     mesh->defaultMaterial = node.mesh->defaultMaterial;
 
                     // Per-instance material, starting from the mesh's imported one. A MaterialAsset assigned
@@ -254,7 +253,7 @@ namespace SF::Engine
             const auto extent  = image->texture->GetExtent();
             const float aspect = extent.y > 0 ? static_cast<float>(extent.x) / static_cast<float>(extent.y) : 1.0f;
 
-            root = AddBuiltinMesh(image->name, "__quad__", parent);
+            root                                       = AddBuiltinMesh(image->name, "__quad__", parent);
             root->GetComponent<MeshMaterial>()->albedo = image->texture;
 
             auto *t     = root->GetComponent<Transform>();
@@ -297,19 +296,19 @@ namespace SF::Engine
 
         Entity *cube = AddBuiltinMesh("Cube", "__cube__");
         {
-            auto *mat            = cube->GetComponent<MeshMaterial>();
-            mat->baseColor       = {0.72f, 0.72f, 0.78f, 1.0f};
-            mat->roughnessFactor = 0.25f;
-            mat->metallicFactor  = 0.85f;
+            auto *mat                                 = cube->GetComponent<MeshMaterial>();
+            mat->baseColor                            = {0.72f, 0.72f, 0.78f, 1.0f};
+            mat->roughnessFactor                      = 0.25f;
+            mat->metallicFactor                       = 0.85f;
             cube->GetComponent<Transform>()->position = {0.0f, 2.0f, 0.0f};
         }
 
         Entity *floor = AddBuiltinMesh("Cube 2", "__cube__");
         {
-            auto *mat            = floor->GetComponent<MeshMaterial>();
-            mat->baseColor       = {1.0f, 1.0f, 1.0f, 1.0f};
-            mat->roughnessFactor = 0.0f;
-            mat->metallicFactor  = 0.0f;
+            auto *mat                               = floor->GetComponent<MeshMaterial>();
+            mat->baseColor                          = {1.0f, 1.0f, 1.0f, 1.0f};
+            mat->roughnessFactor                    = 0.0f;
+            mat->metallicFactor                     = 0.0f;
             floor->GetComponent<Transform>()->scale = {1000.0f, 1.0f, 1000.0f};
         }
     }
@@ -370,14 +369,14 @@ namespace SF::Engine
         return e;
     }
 
-    Entity *Scene::AddLight(const std::string &entityName, Lighting::LightType type, const Vec3 &color,
-                            float intensity, const Vec3 &position, Rotation rotation, Entity *parent)
+    Entity *Scene::AddLight(const std::string &entityName, Lighting::LightType type, const Vec3 &color, float intensity,
+                            const Vec3 &position, Rotation rotation, Entity *parent)
     {
         return AddLight(entityName, type, color, intensity, Transform(position, rotation), parent);
     }
 
-    Entity *Scene::AddLight(const std::string &entityName, Lighting::LightType type, const Vec3 &color,
-                            float intensity, const Transform &transform, Entity *parent)
+    Entity *Scene::AddLight(const std::string &entityName, Lighting::LightType type, const Vec3 &color, float intensity,
+                            const Transform &transform, Entity *parent)
     {
         Entity *e = AddEntity(entityName, parent);
 

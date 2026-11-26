@@ -84,38 +84,36 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
             float4 histFog = inCloudFogReconstructionTextureHistory.SampleLevel(linearClampEdgeSampler, uvPrev, 0);
             float histDepth = inCloudDepthReconstructionTextureHistory.SampleLevel(linearClampEdgeSampler, uvPrev, 0).r;
 
-            // Neighbourhood clamp: pull history into the range of the current low-res 3x3 so stale
-            // cloud (disoccluded / moved) can't smear. Standard TAA ghost rejection.
-            float4 nMin = curColor;
-            float4 nMax = curColor;
-            float4 fMin = curFog;
-            float4 fMax = curFog;
-            [unroll]
-            for (int y = -1; y <= 1; y++)
-            {
-                [unroll]
-                for (int x = -1; x <= 1; x++)
-                {
-                    int2 p = clamp(readPos + int2(x, y), int2(0, 0), renderTexSize - 1);
-                    float4 c = inCloudRenderTexture.Load(int3(p, 0));
-                    float4 f = inCloudFogRenderTexture.Load(int3(p, 0));
-                    nMin = min(nMin, c);
-                    nMax = max(nMax, c);
-                    fMin = min(fMin, f);
-                    fMax = max(fMax, f);
-                }
-            }
-            // Slight expansion keeps some temporal accumulation (denoising) alive.
-            float4 nPad = (nMax - nMin) * 0.25 + 0.002;
-            float4 fPad = (fMax - fMin) * 0.25 + 0.002;
+            // Neighbourhood clamp: pull history into the range of the current low-res neighbourhood so stale cloud (disoccluded /
+            // moved) can't smear. Standard TAA ghost rejection.
+            // The bounds are built from BILINEAR taps one low-res texel apart (a plus-shaped footprint), not from Load()ed 3x3 texels:
+            // Load() gives every 4x4 block of pixels its own constant min/max, and when that clamp is active (always, once the march is
+            // noisy or the camera moves) the blocks show up as large shimmering squares. Bilinear taps vary continuously with uv.
+            const float2 qTexel = 1.0 / float2(renderTexSize);
+            float4 c1 = inCloudRenderTexture.SampleLevel(linearClampEdgeSampler, uv + float2(qTexel.x, 0.0), 0);
+            float4 c2 = inCloudRenderTexture.SampleLevel(linearClampEdgeSampler, uv - float2(qTexel.x, 0.0), 0);
+            float4 c3 = inCloudRenderTexture.SampleLevel(linearClampEdgeSampler, uv + float2(0.0, qTexel.y), 0);
+            float4 c4 = inCloudRenderTexture.SampleLevel(linearClampEdgeSampler, uv - float2(0.0, qTexel.y), 0);
+            float4 f1 = inCloudFogRenderTexture.SampleLevel(linearClampEdgeSampler, uv + float2(qTexel.x, 0.0), 0);
+            float4 f2 = inCloudFogRenderTexture.SampleLevel(linearClampEdgeSampler, uv - float2(qTexel.x, 0.0), 0);
+            float4 f3 = inCloudFogRenderTexture.SampleLevel(linearClampEdgeSampler, uv + float2(0.0, qTexel.y), 0);
+            float4 f4 = inCloudFogRenderTexture.SampleLevel(linearClampEdgeSampler, uv - float2(0.0, qTexel.y), 0);
+            float4 nMin = min(min(min(curSample, c1), min(c2, c3)), c4);
+            float4 nMax = max(max(max(curSample, c1), max(c2, c3)), c4);
+            float4 fMin = min(min(min(curFogSample, f1), min(f2, f3)), f4);
+            float4 fMax = max(max(max(curFogSample, f1), max(f2, f3)), f4);
+            // Generous expansion keeps temporal accumulation (denoising) alive.
+            float4 nPad = (nMax - nMin) * 0.5 + 0.002;
+            float4 fPad = (fMax - fMin) * 0.5 + 0.002;
             hist = clamp(hist, nMin - nPad, nMax + nPad);
             histFog = clamp(histFog, fMin - fPad, fMax + fPad);
 
-            // Motion-adaptive blend: more current frame the faster the screen-space motion.
+            // Motion-adaptive blend, but capped: the old 0.08 + motion*0.15 hit 1.0 at a few pixels of motion, i.e. any flying
+            // speed threw the history away and showed the raw (jittered, quarter-res) march: the noise that more march steps hid.
             float motionPx = length((uvPrev - uv) * float2(texSize));
-            float curW = saturate(0.08 + motionPx * 0.15);
+            float curW = clamp(0.06 + motionPx * 0.04, 0.06, 0.4);
             if (bUpdateEvaluate)
-                curW = max(curW, 0.35);
+                curW = max(curW, 0.25);
 
             color = lerp(hist, curSample, curW);
             fog = lerp(histFog, curFogSample, curW);
