@@ -91,7 +91,7 @@ namespace SF::Engine
                 return Value ? "true" : "false";
             } else if constexpr (std::is_arithmetic_v<V>)
             {
-                return string(std::to_string(Value));
+                return std::string(std::to_string(Value));
             } else
             {
                 return Value;
@@ -149,7 +149,7 @@ namespace SF::Engine
 
         void Deserialize(const XMLNode &node)
         {
-            XMLNode registryNode = node.GetChild("ConsoleVariables");
+            const XMLNode registryNode = node.GetChild("ConsoleVariables");
             for (XMLNode child = registryNode.GetFirstChild(); child.IsValid(); child = child.GetNextSibling())
             {
                 std::string mod, nm;
