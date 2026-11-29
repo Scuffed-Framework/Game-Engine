@@ -9,6 +9,8 @@
 #include <sstream>
 #include <string>
 
+#include "StlExtensions.hpp"
+
 
 namespace SF::Engine
 {
@@ -29,17 +31,6 @@ namespace SF::Engine
             return static_cast<uint8_t>(dist(get_random_engine()));
         }
 
-        // Helper function to parse hex char (constexpr)
-        static constexpr uint8_t hex_char_to_byte(char c)
-        {
-            if (c >= '0' && c <= '9')
-                return c - '0';
-            if (c >= 'a' && c <= 'f')
-                return 10 + (c - 'a');
-            if (c >= 'A' && c <= 'F')
-                return 10 + (c - 'A');
-            return 0; // Invalid, but we can't throw in constexpr
-        }
 
     public:
         // Default constructor (creates null UUID) - constexpr
@@ -57,6 +48,29 @@ namespace SF::Engine
                 if (i < 16)
                     data[i++] = val;
             }
+        }
+
+    private:
+        static constexpr uint8_t ParseHexByte(char high, char low)
+        {
+            return (HexCharToByte(high) << 4) | HexCharToByte(low);
+        }
+
+    public:
+        constexpr UUID(const char (&part1)[9], const char (&part2)[5], const char (&part3)[5], const char (&part4)[5],
+                       const char (&part5)[13]) :
+            data{ParseHexByte(part1[0], part1[1]),  ParseHexByte(part1[2], part1[3]), ParseHexByte(part1[4], part1[5]),
+                 ParseHexByte(part1[6], part1[7]),  ParseHexByte(part2[0], part2[1]), ParseHexByte(part2[2], part2[3]),
+                 ParseHexByte(part3[0], part3[1]),  ParseHexByte(part3[2], part3[3]), ParseHexByte(part4[0], part4[1]),
+                 ParseHexByte(part4[2], part4[3]),  ParseHexByte(part5[0], part5[1]), ParseHexByte(part5[2], part5[3]),
+                 ParseHexByte(part5[4], part5[5]),  ParseHexByte(part5[6], part5[7]), ParseHexByte(part5[8], part5[9]),
+                 ParseHexByte(part5[10], part5[11])}
+        {
+            for (const char c: part1)
+                if (c == '\0')
+                    break;
+                else if (HexCharToByte(c) == 0 && c != '0')
+                    throw "Invalid UUID";
         }
 
         // Constexpr copy constructor
@@ -147,8 +161,8 @@ namespace SF::Engine
                     return {}; // Return null UUID on error
                 }
 
-                const uint8_t high = hex_char_to_byte(str[i]);
-                const uint8_t low  = hex_char_to_byte(str[i + 1]);
+                const uint8_t high = HexCharToByte(str[i]);
+                const uint8_t low  = HexCharToByte(str[i + 1]);
                 arr[idx++]         = (high << 4) | low;
                 i++; // Skip second hex digit
             }
@@ -175,8 +189,8 @@ namespace SF::Engine
                     return {};
                 }
 
-                uint8_t high = hex_char_to_byte(str[i]);
-                uint8_t low  = hex_char_to_byte(str[i + 1]);
+                uint8_t high = HexCharToByte(str[i]);
+                uint8_t low  = HexCharToByte(str[i + 1]);
                 arr[idx++]   = (high << 4) | low;
                 i++; // Skip second hex digit
             }

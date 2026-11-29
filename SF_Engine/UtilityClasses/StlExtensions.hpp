@@ -260,4 +260,15 @@ namespace SF::Engine
 
         return {std::istream_iterator<T>(stream), std::istream_iterator<T>()};
     }
+
+    static constexpr uint8_t HexCharToByte(const char c)
+    {
+        if (c >= '0' && c <= '9')
+            return c - '0';
+        if (c >= 'a' && c <= 'f')
+            return 10 + (c - 'a');
+        if (c >= 'A' && c <= 'F')
+            return 10 + (c - 'A');
+        return 0; // Invalid, but we can't throw in constexpr
+    }
 } // namespace SF::Engine

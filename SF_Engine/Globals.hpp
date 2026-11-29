@@ -10,6 +10,10 @@
     #define STD std::
 #endif
 
+#ifndef RESTRICT
+    #define RESTRICT __restrict__
+#endif
+
 #ifndef NODISCARD
     #define NODISCARD [[nodiscard]]
 #endif
