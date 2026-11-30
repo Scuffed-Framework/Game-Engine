@@ -6,7 +6,6 @@
 #include <Math/Vector.hpp>
 #include <Rendering/RHI/Commands/CommandBuffer.hpp>
 #include <Rendering/RHI/Descriptors/BasicDescriptor.hpp>
-#include <Rendering/RHI/RhiImage.hpp>
 #include <filesystem>
 #include <type_traits>
 #include <typeindex>
@@ -77,8 +76,8 @@ namespace SF::Engine
         [[nodiscard]] VkFilter GetFilter() const { return filter; }
         [[nodiscard]] VkSamplerAddressMode GetAddressMode() const { return addressMode; }
         [[nodiscard]] VkImageLayout GetLayout() const { return layout; }
-        [[nodiscard]] const VkImage &GetImage() { return image; }
-        [[nodiscard]] const VmaAllocation &GetAllocation() { return allocation; }
+        [[nodiscard]] const VkImage &GetImage() const { return image; }
+        [[nodiscard]] const VmaAllocation &GetAllocation() const { return allocation; }
         [[nodiscard]] const VkSampler &GetSampler() const { return sampler; }
         [[nodiscard]] const VkImageView &GetView() const { return view; }
 
