@@ -79,7 +79,6 @@ namespace SF::Engine
         // Constexpr assignment
         constexpr UUID &operator=(const UUID &other) = default;
 
-        // Generate a new UUID (version 4, variant 1) - NOT constexpr
         static UUID Generate()
         {
             UUID uuid;
@@ -303,6 +302,40 @@ namespace SF::Engine
                 return hash;
             }
         };
+
+    private:
+        static constexpr uint64_t SplitMix64(uint64_t &state)
+        {
+            uint64_t z = (state += 0x9E3779B97F4A7C15ULL);
+            z          = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+            z          = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+            return z ^ (z >> 31);
+        }
+
+    public:
+        [[nodiscard]] static consteval UUID ConstevalGenerate(uint64_t seed)
+        {
+            UUID uuid;
+            uint64_t state = seed;
+
+            for (size_t i = 0; i < 16; i += 8)
+            {
+                const uint64_t value = SplitMix64(state);
+
+                for (size_t j = 0; j < 8; ++j)
+                {
+                    uuid.data[i + j] = static_cast<uint8_t>(value >> (j * 8));
+                }
+            }
+
+            // UUID v4 version
+            uuid.data[6] = (uuid.data[6] & 0x0F) | 0x40;
+
+            // RFC 4122 variant
+            uuid.data[8] = (uuid.data[8] & 0x3F) | 0x80;
+
+            return uuid;
+        }
     };
 
     consteval UUID operator""_uuid(const char *str, size_t len)
