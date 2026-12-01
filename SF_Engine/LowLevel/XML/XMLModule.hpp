@@ -1,4 +1,8 @@
 #pragma once
+#ifdef None
+#undef None
+#endif
+
 #include <Engine/Module.hpp>
 #include <functional>
 #include <libxml/parser.h>

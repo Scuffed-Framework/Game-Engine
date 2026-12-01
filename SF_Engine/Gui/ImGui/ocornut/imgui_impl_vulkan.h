@@ -83,6 +83,21 @@
         #define IMGUI_IMPL_VULKAN_HAS_DYNAMIC_RENDERING
     #endif
 
+    #ifdef None
+        #undef None
+    #endif
+    #ifdef Bool
+        #undef Bool
+    #endif
+    #ifdef Status
+        #undef Status
+    #endif
+    #ifdef True
+        #undef True
+    #endif
+    #ifdef False
+        #undef False
+    #endif
     // Backend uses a small number of descriptors per font atlas + as many as additional calls done to
     // ImGui_ImplVulkan_AddTexture().
     #define IMGUI_IMPL_VULKAN_MINIMUM_SAMPLED_IMAGE_POOL_SIZE (8) // Minimum per atlas

@@ -1,3 +1,6 @@
+#ifdef None
+    #undef None
+#endif
 #include "MaterialAsset.hpp"
 
 #include <Engine/Log/Log.hpp>
@@ -190,9 +193,9 @@ namespace SF::Engine
             path = folder / (stem + kExtension);
         }
 
-        auto asset        = std::make_shared<MaterialAsset>();
-        asset->name       = stem;
-        asset->assetPath  = path;
+        auto asset       = std::make_shared<MaterialAsset>();
+        asset->name      = stem;
+        asset->assetPath = path;
         asset->Save();
 
         fs::path meta = path;

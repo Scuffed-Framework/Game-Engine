@@ -1,4 +1,7 @@
 #pragma once
+#ifdef None
+    #undef None
+#endif
 
 #include <Assets/AssetPipeline.hpp>
 #include <Assets/AssetRef.hpp>

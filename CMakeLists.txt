@@ -118,6 +118,4 @@ add_subdirectory(
         "${CMAKE_SOURCE_DIR}/SF_Editor"
         "${BASE_OUTPUT_DIR}/SF_Editor_Build"
 )
-
-add_subdirectory("${CMAKE_SOURCE_DIR}/slang-rhi" "${BASE_OUTPUT_DIR}/slang-rhi_Build")
 # Version moved to ./scripts/build

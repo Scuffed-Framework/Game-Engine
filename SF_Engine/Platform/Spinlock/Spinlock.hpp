@@ -2,16 +2,37 @@
 #include <Globals.hpp>
 #include <atomic>
 
+#include <UtilityClasses/NoCopy.hpp>
+
 namespace SF::Engine
 {
-    /**
-     * @brief spinlock type, declare as @code spinlock_t spinlock{0}; @endcode
-     */
-    typedef /*volatile*/ STD atomic_int32_t spinlock_t;
-
-    class Spinlock
+    struct spinlock_t : NoTransfer
     {
-        static void Lock(spinlock_t *lock) noexcept;
-        static void Unlock(spinlock_t *lock) noexcept;
+        std::atomic<int32_t> lock{0};
+        void Lock() noexcept;
+        void Unlock() noexcept;
+    };
+
+    class SpinlockGuard : NoTransfer
+    {
+        spinlock_t &lock;
+        bool locked = true;
+
+    public:
+        explicit SpinlockGuard(spinlock_t &l) noexcept : lock{l}
+        {
+            lock.Lock();
+            locked = true;
+        }
+
+        void Unlock() noexcept
+        {
+            if (locked)
+            {
+                locked = false;
+                lock.Unlock();
+            }
+        }
+        ~SpinlockGuard() override { Unlock(); }
     };
 } // namespace SF::Engine
