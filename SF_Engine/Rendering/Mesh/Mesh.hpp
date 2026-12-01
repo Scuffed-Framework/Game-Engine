@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef None
+    #undef None
+#endif
+#include <Assets/AssetRef.hpp>
 #include <EntityComponentSystem/Component.hpp>
 #include <LowLevel/Reflection/RTTI/SerializeContext.hpp>
 #include <LowLevel/XML/XMLModule.hpp>
@@ -8,7 +12,6 @@
 #include <Rendering/RHI/Memory/Buffer.hpp>
 #include <Scene/SceneSerialization.hpp>
 #include <UtilityClasses/UUID.hpp>
-#include <Assets/AssetRef.hpp>
 #include <span>
 
 namespace SF::Engine

@@ -56,7 +56,7 @@ namespace SF::Engine
             return tMin;
         }
 
-        bool Contains(const Vec3 p) const
+        [[nodiscard]] bool Contains(const Vec3 p) const
         {
             // clang-format off
             return p.x >= min.x && p.x < max.x &&
@@ -65,7 +65,7 @@ namespace SF::Engine
             // clang-format on
         }
 
-        double GetVolume() const { return (max.x - min.x) * (max.y - min.y) * (max.z - min.z); }
+        [[nodiscard]] double GetVolume() const { return (max.x - min.x) * (max.y - min.y) * (max.z - min.z); }
 
         auto operator==(const AABB &a) const -> bool { return min == a.min && max == a.max; }
     };
