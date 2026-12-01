@@ -2,7 +2,7 @@
 #include "../AudioInput.hpp"
 
 #define DR_FLAC_IMPLEMENTATION
-#include "dr_flac.hpp"
+#include <3rdPartyLibs/dr_flac.hpp>
 
 #include <iostream>
 #include <vector>

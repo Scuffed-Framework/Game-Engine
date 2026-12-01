@@ -2,7 +2,7 @@
 #include "../AudioInput.hpp"
 
 #define DR_WAV_IMPLEMENTATION
-#include "dr_wav.hpp"
+#include <3rdPartyLibs/dr_wav.hpp>
 
 #include <iostream>
 #include <vector>
