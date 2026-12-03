@@ -4,7 +4,7 @@
 
 namespace SF::Engine
 {
-    Entity::Entity(const std::string &entityName) : name(entityName) { AddComponent<Transform>(); }
+    Entity::Entity(std::string entityName) : name(std::move(entityName)) { AddComponent<Transform>(); }
 
     // NOTE: moving a *registered* entity is not supported: the registry's lookup and
     // name index point at `other`'s address. The moved-to entity starts out unregistered
@@ -16,13 +16,13 @@ namespace SF::Engine
         active(other.active)
     {
         // Update parent pointers in moved children
-        for (auto &child: children)
+        for (const auto &child: children)
         {
             child->parent = this;
         }
 
         // Update owner pointers in moved components
-        for (auto &component: components | std::views::values)
+        for (const auto &component: components | std::views::values)
         {
             component->SetOwner(this);
         }
@@ -132,7 +132,7 @@ namespace SF::Engine
 
     bool Entity::IsActiveInHierarchy() const
     {
-        for (const Entity *e = this; e; e = e->parent)
+        for (auto e = this; e; e = e->parent)
             if (!e->active)
                 return false;
         return true;
@@ -148,7 +148,7 @@ namespace SF::Engine
         return out;
     }
 
-    void Entity::SyncComponents()
+    void Entity::SyncComponents() const
     {
         const bool ownerActive = IsActiveInHierarchy();
         for (Component *c: SnapshotComponents())
@@ -156,14 +156,14 @@ namespace SF::Engine
                 c->SyncLifecycle(ownerActive);
     }
 
-    void Entity::UpdateComponents()
+    void Entity::UpdateComponents() const
     {
         for (Component *c: SnapshotComponents())
             if (c->IsLive()) // false once an earlier callback removed or disabled it
                 c->Update();
     }
 
-    void Entity::ShutdownComponents()
+    void Entity::ShutdownComponents() const
     {
         for (Component *c: SnapshotComponents())
             c->ShutdownLifecycle();

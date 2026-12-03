@@ -209,6 +209,7 @@ namespace SF::Engine
 
         auto curW = static_cast<uint32_t>(screenSize.x);
         auto curH = static_cast<uint32_t>(screenSize.y);
+        GetFrameGraph().SetViewExtent(UVec2(curW, curH)); // sizes/reallocates view-relative transients
         if ((curW != lastScreenW_ || curH != lastScreenH_) && clusterCull_)
         {
             clusterCull_->MarkDirty();

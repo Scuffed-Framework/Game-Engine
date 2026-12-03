@@ -84,6 +84,19 @@ namespace SF::Engine
             return h;
         }
 
+        /**
+         * Creates a graph-owned transient texture and declares this pass as its first writer.
+         * The graph allocates it (aliased with other transients that don't overlap in render
+         * stages) and plans its layouts/barriers; fetch it in the execute lambda with
+         * PassContext::Get(handle). Later passes use Read()/Write() on the returned handle.
+         */
+        ResourceHandle CreateTransient(std::string_view name, const TransientTextureDesc &desc, ResourceUsage firstUse)
+        {
+            const ResourceHandle h = graph_.CreateTransientTexture(std::string(name), desc);
+            graph_.Create(node_, h, firstUse);
+            return h;
+        }
+
         /// Never cull this pass (present/composite, readback, debug overlay).
         void SideEffect() { graph_.MarkSideEffect(node_); }
 

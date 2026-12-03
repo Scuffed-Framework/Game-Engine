@@ -16,7 +16,18 @@ namespace SF::Engine
         /**
          * Creates a new renderer, fill {@link renderStages} in your subclass of this.\endlink
          */
-        Renderer()          = default;
+        Renderer()
+        {
+            // Runs right before each pass's PreRender: performs a due async-compute join, picks the
+            // command buffer (compute queue for async passes) and records inter-pass transient barriers.
+            PassManager.SetPrePassHook(
+                    [this](const EngineRenderpass &pass, const CommandBuffer &gfx) -> const CommandBuffer &
+                    {
+                        const CommandBuffer &cmd = frameGraph.BeginPass(pass, gfx);
+                        frameGraph.EmitPassBarriers(pass, cmd);
+                        return cmd;
+                    });
+        }
         virtual ~Renderer() = default;
 
         virtual void Start() = 0;

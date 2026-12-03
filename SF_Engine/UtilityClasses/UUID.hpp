@@ -313,7 +313,7 @@ namespace SF::Engine
         }
 
     public:
-        [[nodiscard]] static consteval UUID ConstevalGenerate(uint64_t seed)
+        [[nodiscard]] static consteval UUID ConstevalGenerate(const uint64_t seed)
         {
             UUID uuid;
             uint64_t state = seed;
@@ -342,7 +342,6 @@ namespace SF::Engine
     {
         if (len != 36)
         {
-            // In compile-time context, return null UUID for invalid length
             return {};
         }
 

@@ -287,10 +287,10 @@ namespace SF::Engine
         VkDescriptorPoolCreateInfo info = {};
         info.sType                      = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
         info.flags                      = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT |
-                     (pushDescriptors ? 0 : VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT);
-        info.maxSets       = 8192;
-        info.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
-        info.pPoolSizes    = poolSizes.data();
+                                          (pushDescriptors ? 0 : VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT);
+        info.maxSets                    = 8192;
+        info.poolSizeCount              = static_cast<uint32_t>(poolSizes.size());
+        info.pPoolSizes                 = poolSizes.data();
 
         RenderSystem::CheckVkResult(vkCreateDescriptorPool(*logicalDevice, &info, nullptr, &descriptorPool));
     }
@@ -311,7 +311,7 @@ namespace SF::Engine
         layoutBindings_.clear();
         for (const auto &b: descriptorBindings)
             layoutBindings_.insert(b.binding);
-        
+
         const std::vector<VkDescriptorBindingFlags> bindingFlags(descriptorBindings.size(),
                                                                  VK_DESCRIPTOR_BINDING_UPDATE_AFTER_BIND_BIT);
 
@@ -481,10 +481,15 @@ namespace SF::Engine
         const auto physicalDevice = RenderSystem::Get()->GetPhysicalDevice();
         const auto pipelineCache  = RenderSystem::Get()->GetPipelineCache();
 
-        // Offscreen pipelines always use 1x MSAA (they render into plain images).
-        // Scene pipelines query the actual render stage sample count.
-        VkRenderPass vkRenderPass;
-        uint32_t vkSubpass;
+        // Offscreen pipelines always use 1x MSAA and the caller's VkRenderPass (one-shot LUT bakes).
+        // Scene pipelines are dynamic-rendering pipelines: their attachment formats come from the
+        // stage/subpass they target (VkPipelineRenderingCreateInfo), no VkRenderPass involved.
+        VkRenderPass vkRenderPass = VK_NULL_HANDLE;
+        uint32_t vkSubpass        = 0;
+        // Both must outlive vkCreateGraphicsPipelines: renderingInfo points into colorFormats, so
+        // colorFormats can NOT live inside the else-block below (dangling pointer -> garbage formats).
+        std::vector<VkFormat> colorFormats;
+        VkPipelineRenderingCreateInfo renderingInfo = {};
         if (isOffscreen_)
         {
             multisampleState.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
@@ -496,8 +501,15 @@ namespace SF::Engine
             multisampleState.rasterizationSamples = renderStage->IsMultisampled(stage.second)
                                                             ? physicalDevice->GetMsaaSamples()
                                                             : VK_SAMPLE_COUNT_1_BIT;
-            vkRenderPass                          = *renderStage->GetRenderpass();
-            vkSubpass                             = stage.second;
+
+            const auto formats = renderStage->GetSubpassFormats(stage.second);
+            colorFormats       = formats.color;
+
+            renderingInfo.sType                   = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
+            renderingInfo.colorAttachmentCount    = static_cast<uint32_t>(colorFormats.size());
+            renderingInfo.pColorAttachmentFormats = colorFormats.data();
+            renderingInfo.depthAttachmentFormat   = formats.depth;
+            renderingInfo.stencilAttachmentFormat = VK_FORMAT_UNDEFINED; // stencil never attached
         }
 
         std::vector<VkVertexInputBindingDescription> bindingDescriptions;
@@ -528,6 +540,7 @@ namespace SF::Engine
 
         VkGraphicsPipelineCreateInfo pipelineCreateInfo = {};
         pipelineCreateInfo.sType                        = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
+        pipelineCreateInfo.pNext                        = isOffscreen_ ? nullptr : &renderingInfo;
         pipelineCreateInfo.stageCount                   = static_cast<uint32_t>(stages.size());
         pipelineCreateInfo.pStages                      = stages.data();
         pipelineCreateInfo.pVertexInputState            = &vertexInputStateCreateInfo;

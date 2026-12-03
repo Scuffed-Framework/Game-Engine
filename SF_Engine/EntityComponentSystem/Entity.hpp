@@ -34,7 +34,7 @@ namespace SF::Engine
          *        (A constructor-side parent pointer left the entity claiming a
          *        parent that didn't own it.)
          */
-        explicit Entity(const std::string &entityName);
+        explicit Entity(std::string entityName);
 
         // Safety net: normally the registry has already shut components down (Clear/DestroyEntity).
         virtual ~Entity() { ShutdownComponents(); }
@@ -276,17 +276,17 @@ namespace SF::Engine
          * @brief Lifecycle fan-out, driven by EntityRegistry::Tick(): OnEnable/OnDisable/Start reconciliation.
          *        Safe against components being added/removed by the callbacks.
          */
-        void SyncComponents();
+        void SyncComponents() const;
 
         /**
          * @brief Calls Update() on every live component (enabled, started, not removed).
          */
-        void UpdateComponents();
+        void UpdateComponents() const;
 
         /**
          * @brief OnDisable/Shutdown on every component. Idempotent per component.
          */
-        void ShutdownComponents();
+        void ShutdownComponents() const;
 
         Entity *GetParent() const { return parent; }
 

@@ -72,6 +72,12 @@ namespace SF::Engine
         GetCommandPool(const std::thread::id &threadId = std::this_thread::get_id());
 
         /**
+         * @brief Pool for the dedicated compute queue family (FrameGraph async compute).
+         * Only valid when LogicalDevice::SupportsAsyncCompute(). Render thread only.
+         */
+        const std::shared_ptr<CommandPool> &GetComputeCommandPool();
+
+        /**
          * @brief Get render stage by index
          */
         const RhiRenderStage *GetRenderStage(uint32_t index) const;
@@ -210,6 +216,7 @@ namespace SF::Engine
 
         // Command pool management
         std::unordered_map<std::thread::id, std::shared_ptr<CommandPool>> commandPools;
+        std::shared_ptr<CommandPool> computeCommandPool;
 
         // Timing for command pool purging
         ElapsedTime elapsedPurge;

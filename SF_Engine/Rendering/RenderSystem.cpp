@@ -82,6 +82,7 @@ namespace SF::Engine
         PreShutdown();
         vkDestroyPipelineCache(*logicalDevice, pipelineCache, nullptr);
         vmaDestroyAllocator(alloc);
+        computeCommandPool.reset();
         commandPools.clear();
         for (const auto &perSurfaceBuffer: perSurfaceBuffers)
         {
@@ -232,6 +233,9 @@ namespace SF::Engine
             Pipeline::Stage stage;
             bool wentStale = false;
 
+            if (id == 0) // async compute is per-frame state of the primary surface
+                renderer->GetFrameGraph().AsyncBeginFrame(perSurfaceBuffer->currentFrame, swapchain->GetImageCount());
+
             for (auto &renderStage: renderer->renderStages)
             {
                 ZoneScopedN("RenderStage record");
@@ -247,6 +251,28 @@ namespace SF::Engine
                     onRecordViewports.Broadcast(*commandBuffer, perSurfaceBuffer->currentFrame);
                 }
 
+                // Async compute: close a fork whose first consumer lives in this stage, then (below)
+                // open this stage's own. Joins come before the entry barriers so those run on the
+                // graphics queue with ownership back where it belongs.
+                if (id == 0)
+                {
+                    ZoneScopedN("FrameGraph.AsyncJoinAtStageEntry");
+                    renderer->GetFrameGraph().AsyncJoinAtStageEntry(stage.first, *commandBuffer);
+                }
+
+                // Layout transitions for graph-owned transient textures this stage uses. Must precede
+                // every PreRender() of the stage (compute passes read/write them in their planned layout).
+                {
+                    ZoneScopedN("FrameGraph.EmitStageEntryBarriers");
+                    renderer->GetFrameGraph().EmitStageEntryBarriers(stage.first, *commandBuffer);
+                }
+
+                if (id == 0)
+                {
+                    ZoneScopedN("FrameGraph.AsyncFork");
+                    renderer->GetFrameGraph().AsyncFork(stage.first, *commandBuffer);
+                }
+
                 {
                     ZoneScopedN("PassManager.PreRenderStage");
                     for (const auto &subpass: renderStage->GetSubpasses())
@@ -256,6 +282,11 @@ namespace SF::Engine
                     }
                 }
                 stage.second = 0;
+
+                // A fork whose planned consumer never ran its PreRender (disabled pass) still has to
+                // be closed before this stage's render scope begins.
+                if (id == 0)
+                    renderer->GetFrameGraph().AsyncEndOfSweep(stage.first, *commandBuffer);
 
                 // Frame-graph-driven resource barriers: this is the only point guaranteed to run
                 // after every PreRender() for this render stage (compute dispatches, etc.) and
@@ -276,13 +307,13 @@ namespace SF::Engine
 
                 {
                     ZoneScopedN("PassManager.RenderStage");
-                    for (const auto &subpass: renderStage->GetSubpasses())
+                    const auto &subpassList = renderStage->GetSubpasses();
+                    for (uint32_t spIndex = 0; spIndex < subpassList.size(); ++spIndex)
                     {
-                        stage.second = subpass.GetBinding();
+                        stage.second = subpassList[spIndex].GetBinding();
+                        renderStage->BeginSubpass(*commandBuffer, *swapchain, spIndex);
                         renderer->PassManager.RenderStage(stage, *commandBuffer);
-
-                        if (subpass.GetBinding() != renderStage->GetSubpasses().back().GetBinding())
-                            vkCmdNextSubpass(*commandBuffer, VK_SUBPASS_CONTENTS_INLINE);
+                        renderStage->EndSubpass(*commandBuffer, spIndex);
                     }
                 }
 
@@ -435,6 +466,14 @@ namespace SF::Engine
         if (const auto it = commandPools.find(threadId); it != commandPools.end())
             return it->second;
         return commandPools.emplace(threadId, make_shared<CommandPool>(threadId)).first->second;
+    }
+
+    const std::shared_ptr<CommandPool> &RenderSystem::GetComputeCommandPool()
+    {
+        if (!computeCommandPool)
+            computeCommandPool = std::make_shared<CommandPool>(std::this_thread::get_id(),
+                                                               logicalDevice->GetComputeFamily());
+        return computeCommandPool;
     }
 
     void RenderSystem::CreatePipelineCache()
@@ -626,6 +665,8 @@ namespace SF::Engine
         viewport.height     = static_cast<float>(scExtent.height);
         viewport.minDepth   = 0.0f;
         viewport.maxDepth   = 1.0f;
+        // Viewport/scissor are dynamic state and persist across the vkCmdBeginRendering scopes of
+        // this stage's subpasses, same as they did across vkCmdNextSubpass.
         vkCmdSetViewport(*commandBuffer, 0, 1, &viewport);
 
         VkRect2D scissor = {};
@@ -633,16 +674,9 @@ namespace SF::Engine
         scissor.extent   = renderArea.extent;
         vkCmdSetScissor(*commandBuffer, 0, 1, &scissor);
 
-        const auto &clearValues = renderStage.GetClearValues();
-
-        VkRenderPassBeginInfo renderPassBeginInfo = {};
-        renderPassBeginInfo.sType                 = VK_STRUCTURE_TYPE_RENDER_PASS_BEGIN_INFO;
-        renderPassBeginInfo.renderPass            = *renderStage.GetRenderpass();
-        renderPassBeginInfo.framebuffer           = renderStage.GetActiveFramebuffer(swapchain->GetActiveImageIndex());
-        renderPassBeginInfo.renderArea            = renderArea;
-        renderPassBeginInfo.clearValueCount       = static_cast<uint32_t>(clearValues.size());
-        renderPassBeginInfo.pClearValues          = clearValues.data();
-        vkCmdBeginRenderPass(*commandBuffer, &renderPassBeginInfo, VK_SUBPASS_CONTENTS_INLINE);
+        // Attachment layout transitions (UNDEFINED -> *_ATTACHMENT_OPTIMAL). The actual
+        // vkCmdBeginRendering happens per subpass in Update().
+        renderStage.BeginStage(*commandBuffer, *swapchain);
 
         return true;
     }
@@ -655,19 +689,29 @@ namespace SF::Engine
         const auto &perSurfaceBuffer = perSurfaceBuffers[surfaceId];
         const auto &commandBuffer    = perSurfaceBuffer->commandBuffers[perSurfaceBuffer->currentFrame];
 
-        vkCmdEndRenderPass(*commandBuffer);
+        // Last subpass already ended its rendering scope; transition attachments to their
+        // resting layouts (SHADER_READ_ONLY / DEPTH_STENCIL_READ_ONLY / PRESENT_SRC).
+        renderStage.EndStage(*commandBuffer, *swapchain);
 
         if (!renderStage.HasSwapchain())
             return;
+
+        // Last stage of the frame: no async work may still be in flight past the final submission.
+        if (surfaceId == 0)
+            renderer->GetFrameGraph().AsyncFinish(*commandBuffer);
 
         const uint32_t imageIndex = swapchain->GetActiveImageIndex();
 
         {
             ZoneScopedN("CommandBuffer End+Submit");
             commandBuffer->End();
-            commandBuffer->Submit(perSurfaceBuffer->presentCompletes[perSurfaceBuffer->currentFrame],
-                                  perSurfaceBuffer->renderCompletes[imageIndex],
-                                  perSurfaceBuffer->flightFences[perSurfaceBuffer->currentFrame]);
+            // vkQueueSubmit2 path: also carries any timeline waits left by an async-compute join.
+            const SemaphoreOp acquire{perSurfaceBuffer->presentCompletes[perSurfaceBuffer->currentFrame], 0,
+                                      VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT};
+            const SemaphoreOp rendered{perSurfaceBuffer->renderCompletes[imageIndex], 0,
+                                       VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT};
+            commandBuffer->SubmitOps({&acquire, 1}, {&rendered, 1},
+                                     perSurfaceBuffer->flightFences[perSurfaceBuffer->currentFrame]);
         }
 
         VkResult presentResult;
