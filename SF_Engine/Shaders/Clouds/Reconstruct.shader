@@ -80,8 +80,9 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
             // value, which is the stair-stepped edge. The update pixel still gets the higher weight below.
             const float4 curSample    = curBilinear;
             const float4 curFogSample = curFogBilinear;
-            float4 hist = inCloudReconstructionTextureHistory.SampleLevel(linearClampEdgeSampler, uvPrev, 0);
-            float4 histFog = inCloudFogReconstructionTextureHistory.SampleLevel(linearClampEdgeSampler, uvPrev, 0);
+            // Catmull-Rom history fetch (takram): bilinear blurs the history a little every frame and the blur accumulates.
+            float4 hist = textureCatmullRom(inCloudReconstructionTextureHistory, uvPrev);
+            float4 histFog = textureCatmullRom(inCloudFogReconstructionTextureHistory, uvPrev);
             float histDepth = inCloudDepthReconstructionTextureHistory.SampleLevel(linearClampEdgeSampler, uvPrev, 0).r;
 
             // Neighbourhood clamp: pull history into the range of the current low-res neighbourhood so stale cloud (disoccluded /
@@ -108,6 +109,11 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
             hist = clamp(hist, nMin - nPad, nMax + nPad);
             histFog = clamp(histFog, fMin - fPad, fMax + fPad);
 
+            // Current frame: BILINEAR. Catmull-Rom is right for the full-res history, but on the sparse quarter-res current frame it turns
+            // every lone noisy texel into a cross-shaped stamp (the "+" dots along the cloud edges).
+            const float4 curSharp    = curSample;
+            const float4 curFogSharp = curFogSample;
+
             // Motion-adaptive blend, but capped: the old 0.08 + motion*0.15 hit 1.0 at a few pixels of motion, i.e. any flying
             // speed threw the history away and showed the raw (jittered, quarter-res) march: the noise that more march steps hid.
             float motionPx = length((uvPrev - uv) * float2(texSize));
@@ -115,8 +121,8 @@ void main(uint3 dispatchThreadID : SV_DispatchThreadID)
             if (bUpdateEvaluate)
                 curW = max(curW, 0.25);
 
-            color = lerp(hist, curSample, curW);
-            fog = lerp(histFog, curFogSample, curW);
+            color = lerp(hist, curSharp, curW);
+            fog = lerp(histFog, curFogSharp, curW);
             depthZ = lerp(histDepth, curDepthZ, curW);
         }
     }

@@ -85,31 +85,34 @@ namespace SF::Engine
         int marchSteps      = 32; // primary ray
         int lightMarchSteps = 8;  // secondary (light accum compute)
 
-        float densityScale        = 1.0f;
-        float coverage            = 0.5;
-        float cloudDetailScale    = 2.0f; // 1/km (posKm * scale): 500 m detail tile, ~250 m dominant puffs; see DetailNoise.shader
-        float cloudBaseNoiseScale = 1.0f;
+        float densityScale = 1.0f;
+        float coverage     = 0.5;
+        float cloudDetailScale =
+                .141f; // 1/km (posKm * scale): 500 m detail tile, ~250 m dominant puffs; see DetailNoise.shader
+        float cloudBaseNoiseScale = 0.213f;
         float cloudCurlNoiseScale = 1.0f; // curl displacement STRENGTH (0 = off)
 
         float cloudWeatherUVScale = 0.020f; // 1/km: one weather tile = 50 km
         float precipitationBias   = 1.0f;
-        // Real (volumetric) <-> fake (2D) clouds, metres along the view ray: real clouds start fading at FadeDistance2d and are gone
-        // FadeDistance2d + fadeSmoothDist from the camera; the 2D layer (same density field, same height) takes over beyond.
-        float FadeDistance2d      = 15000.0f;
-        float fadeSmoothDist      = 10000.0f;
+        // Real (volumetric) <-> fake (2D) clouds, metres along the view ray: real clouds start fading at FadeDistance2d
+        // and are gone FadeDistance2d + fadeSmoothDist from the camera; the 2D layer (same density field, same height)
+        // takes over beyond.
+        float FadeDistance2d = 15000.0f;
+        float fadeSmoothDist = 10000.0f;
         float time{};
         float sdfRangeMetres{};
         Vec2 Wind    = Vec2{0, 0};
         float Speed  = 0.0f;
         float unused = 0.0f;
 
-        // Wrenninge "Oz" multiple scattering. Defaults are the reference snippet's values.
-        // Energy conservation wants b <= a; b > a over-brightens thin regions (tune with the sliders).
-        float msAttenuation      = 0.2f; // a: extinction falloff per octave
-        float msContribution     = 0.4f; // b: energy per octave
-        float msPhaseAttenuation = 0.5f; // c: eccentricity falloff per octave. 0.5 (was 0.1, tuned for HG g=0.3): the octave-0 phase is now
-                                         // approximate-Mie with a very narrow forward peak, which must relax toward isotropic quickly
-        int msOctaves            = 4;
+        // Wrenninge multiple scattering. Water droplets are strongly forward scattering (g ~ 0.85), so the transport
+        // extinction that governs how far diffuse light travels is (1 - g) * sigma ~ 0.15 sigma: light penetrates
+        // several times deeper than the 0.5 default, which is what keeps the SIDES of a cumulus bright instead of
+        // falling into shadow a few tens of metres from the sunlit surface.
+        float msAttenuation      = 0.5f; // a: extinction falloff per octave
+        float msContribution     = 0.7f; // b: energy per octave
+        float msPhaseAttenuation = 1.0f; // c: eccentricity falloff per octave
+        int msOctaves            = 5;
 
         // Altitude crossfade between the volumetric march and the 2D (column-integrated) layer: volumetric only below
         // start, 2D only above end. The 2D layer is only drawn with the camera above maxAlt, so keep start >= maxAlt.
