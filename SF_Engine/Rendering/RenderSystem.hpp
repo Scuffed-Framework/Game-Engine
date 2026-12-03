@@ -16,13 +16,10 @@
 #include <UtilityClasses/NoCopy.hpp>
 
 #include <filesystem>
-#include <span>
 #include <thread>
 
 namespace SF::Engine
 {
-
-
     class BindlessManager;
     class SMARTRenderSystemConfig;
 
@@ -104,7 +101,7 @@ namespace SF::Engine
         /**
          * @brief Get surface by index
          */
-        const Surface *GetSurface(size_t id) const noexcept
+        const Surface *GetSurface(const size_t id) const noexcept
         {
             return id < surfaces.size() ? surfaces[id].get() : nullptr;
         }
@@ -112,7 +109,7 @@ namespace SF::Engine
         /**
          * @brief Get swapchain by index
          */
-        const RhiSwapchain *GetSwapchain(size_t id) const noexcept
+        const RhiSwapchain *GetSwapchain(const size_t id) const noexcept
         {
             return id < swapchains.size() ? swapchains[id].get() : nullptr;
         }
@@ -179,8 +176,8 @@ namespace SF::Engine
             struct EnumerateWrapper
             {
                 Container &cont;
-                auto begin() { return Iterator{0, cont.begin()}; }
-                auto end() { return Iterator{0, cont.end()}; }
+                auto begin() { return Iterator{.index = 0, .iter = cont.begin()}; }
+                auto end() { return Iterator{.index = 0, .iter = cont.end()}; }
             };
 
             return EnumerateWrapper{container};
@@ -301,16 +298,16 @@ namespace SF::Engine
      */
     namespace VulkanVersion
     {
-        constexpr uint32_t Make(uint32_t major, uint32_t minor, uint32_t patch = 0) noexcept
+        constexpr uint32_t Make(const uint32_t major, const uint32_t minor, const uint32_t patch = 0) noexcept
         {
             return VK_MAKE_API_VERSION(0, major, minor, patch);
         }
 
-        constexpr uint32_t GetMajor(uint32_t version) noexcept { return VK_API_VERSION_MAJOR(version); }
+        constexpr uint32_t GetMajor(const uint32_t version) noexcept { return VK_API_VERSION_MAJOR(version); }
 
-        constexpr uint32_t GetMinor(uint32_t version) noexcept { return VK_API_VERSION_MINOR(version); }
+        constexpr uint32_t GetMinor(const uint32_t version) noexcept { return VK_API_VERSION_MINOR(version); }
 
-        constexpr uint32_t GetPatch(uint32_t version) noexcept { return VK_API_VERSION_PATCH(version); }
+        constexpr uint32_t GetPatch(const uint32_t version) noexcept { return VK_API_VERSION_PATCH(version); }
 
         constexpr auto Vulkan_1_0 = VK_API_VERSION_1_0;
         constexpr auto Vulkan_1_1 = VK_API_VERSION_1_1;
@@ -331,7 +328,7 @@ namespace SF::Engine
         inline bool AreExtensionsSupported(std::initializer_list<std::string_view> required)
         {
             return std::ranges::all_of(required,
-                                       [&](std::string_view req)
+                                       [&](const std::string_view req)
                                        {
                                            return std::ranges::any_of(
                                                    RenderSystem::Get()->GetPhysicalDevice()->GetExtensions(),
@@ -345,7 +342,8 @@ namespace SF::Engine
          * @param required Braced list of extension names.
          * @return Names of extensions not supported by the physical device.
          */
-        inline std::vector<std::string_view> GetMissingExtensions(std::initializer_list<std::string_view> required)
+        inline std::vector<std::string_view>
+        GetMissingExtensions(const std::initializer_list<std::string_view> required)
         {
             std::vector<std::string_view> missing;
 
@@ -364,7 +362,7 @@ namespace SF::Engine
         /**
          * @brief Check whether a single extension is supported.
          */
-        inline bool IsExtensionSupported(std::string_view name)
+        inline bool IsExtensionSupported(const std::string_view name)
         {
             return RenderSystem::Get()->GetPhysicalDevice()->IsExtensionSupported(name);
         }
@@ -474,10 +472,10 @@ namespace SF::Engine
     /**
      * @brief Modern command buffer recording with RAII
      */
-    class ScopedCommandBuffer
+    class ScopedCommandBuffer : NoTransfer
     {
     public:
-        explicit ScopedCommandBuffer(CommandBuffer &cmd, VkCommandBufferUsageFlags flags = 0) : m_cmd(cmd)
+        explicit ScopedCommandBuffer(CommandBuffer &cmd, const VkCommandBufferUsageFlags flags = 0) : m_cmd(cmd)
         {
             VkCommandBufferBeginInfo beginInfo = {};
             beginInfo.sType                    = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -485,13 +483,7 @@ namespace SF::Engine
             vkBeginCommandBuffer(m_cmd, &beginInfo);
         }
 
-        ~ScopedCommandBuffer() { vkEndCommandBuffer(m_cmd); }
-
-        // Delete copy and move
-        ScopedCommandBuffer(const ScopedCommandBuffer &)            = delete;
-        ScopedCommandBuffer &operator=(const ScopedCommandBuffer &) = delete;
-        ScopedCommandBuffer(ScopedCommandBuffer &&)                 = delete;
-        ScopedCommandBuffer &operator=(ScopedCommandBuffer &&)      = delete;
+        ~ScopedCommandBuffer() override { vkEndCommandBuffer(m_cmd); }
 
         [[nodiscard]] operator VkCommandBuffer() const noexcept { return m_cmd; }
         [[nodiscard]] VkCommandBuffer get() const noexcept { return m_cmd; }
@@ -503,23 +495,18 @@ namespace SF::Engine
     /**
      * @brief Modern render pass recording with dynamic rendering (Vulkan 1.3+)
      */
-    class ScopedDynamicRendering
+    class ScopedDynamicRendering : NoTransfer
     {
     public:
-        ScopedDynamicRendering(VkCommandBuffer cmd, const VkRenderingInfo &renderingInfo) : m_cmd(cmd)
+        ScopedDynamicRendering(const CommandBuffer &cmd, const VkRenderingInfo &renderingInfo) : m_cmd(cmd)
         {
             vkCmdBeginRendering(m_cmd, &renderingInfo);
         }
 
-        ~ScopedDynamicRendering() { vkCmdEndRendering(m_cmd); }
-
-        ScopedDynamicRendering(const ScopedDynamicRendering &)            = delete;
-        ScopedDynamicRendering &operator=(const ScopedDynamicRendering &) = delete;
-        ScopedDynamicRendering(ScopedDynamicRendering &&)                 = delete;
-        ScopedDynamicRendering &operator=(ScopedDynamicRendering &&)      = delete;
+        ~ScopedDynamicRendering() override { vkCmdEndRendering(m_cmd); }
 
     private:
-        VkCommandBuffer m_cmd;
+        CommandBuffer m_cmd;
     };
 
     /**
@@ -531,21 +518,6 @@ namespace SF::Engine
     {
     public:
         /**
-         * @brief Construct for single indirect draw
-         *
-         * @param cmd Command buffer to record to
-         * @param buffer Buffer containing draw commands
-         * @param offset Offset into the buffer
-         * @param stride Stride between commands (must be at least sizeof(VkDrawIndexedIndirectCommand))
-         */
-        IndirectIndexedRendering(VkCommandBuffer cmd, VkBuffer buffer, VkDeviceSize offset,
-                                 uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) :
-            m_cmd(cmd), m_buffer(buffer), m_offset(offset), m_drawCount(1), m_stride(stride)
-        {
-            vkCmdDrawIndexedIndirect(m_cmd, m_buffer, m_offset, m_drawCount, m_stride);
-        }
-
-        /**
          * @brief Construct for multiple indirect draws
          *
          * @param cmd Command buffer to record to
@@ -554,22 +526,22 @@ namespace SF::Engine
          * @param drawCount Number of draws to execute
          * @param stride Stride between commands
          */
-        IndirectIndexedRendering(VkCommandBuffer cmd, VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount,
-                                 uint32_t stride) :
-            m_cmd(cmd), m_buffer(buffer), m_offset(offset), m_drawCount(drawCount), m_stride(stride)
+        IndirectIndexedRendering(const CommandBuffer &cmd, Buffer &buffer, const uint64_t offset,
+                                 const uint32_t drawCount, const uint32_t stride) :
+            m_cmd(cmd), m_buffer(&buffer), m_offset(offset), m_drawCount(drawCount), m_stride(stride)
         {
-            vkCmdDrawIndexedIndirect(m_cmd, m_buffer, m_offset, m_drawCount, m_stride);
+            vkCmdDrawIndexedIndirect(m_cmd, m_buffer->GetBuffer(), m_offset, m_drawCount, m_stride);
         };
 
         /**
          * @brief Get the command buffer
          */
-        [[nodiscard]] VkCommandBuffer Get() const noexcept { return m_cmd; }
+        [[nodiscard]] CommandBuffer Get() const noexcept { return m_cmd; }
 
         /**
          * @brief Get the buffer containing draw commands
          */
-        [[nodiscard]] VkBuffer GetBuffer() const noexcept { return m_buffer; }
+        [[nodiscard]] Buffer *GetBuffer() const noexcept { return m_buffer; }
 
         /**
          * @brief Get the number of draws that will be executed
@@ -577,9 +549,9 @@ namespace SF::Engine
         [[nodiscard]] uint32_t GetDrawCount() const noexcept { return m_drawCount; }
 
     private:
-        VkCommandBuffer m_cmd;
-        VkBuffer m_buffer;
-        VkDeviceSize m_offset;
+        CommandBuffer m_cmd;
+        Buffer *m_buffer;
+        uint64_t m_offset;
         uint32_t m_drawCount;
         uint32_t m_stride;
     };
@@ -603,14 +575,15 @@ namespace SF::Engine
          * @param maxDrawCount Maximum number of draws to execute
          * @param stride Stride between commands
          */
-        IndirectIndexedCountRendering(VkCommandBuffer cmd, VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer,
-                                      VkDeviceSize countBufferOffset, uint32_t maxDrawCount,
-                                      uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) :
-            m_cmd(cmd), m_buffer(buffer), m_offset(offset), m_countBuffer(countBuffer),
+        IndirectIndexedCountRendering(const CommandBuffer &cmd, Buffer &buffer, const uint64_t offset,
+                                      Buffer &countBuffer, const uint64_t countBufferOffset,
+                                      const uint32_t maxDrawCount,
+                                      const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) :
+            m_cmd(cmd), m_buffer(&buffer), m_offset(offset), m_countBuffer(&countBuffer),
             m_countBufferOffset(countBufferOffset), m_maxDrawCount(maxDrawCount), m_stride(stride)
         {
-            vkCmdDrawIndexedIndirectCount(m_cmd, m_buffer, m_offset, m_countBuffer, m_countBufferOffset, m_maxDrawCount,
-                                          m_stride);
+            vkCmdDrawIndexedIndirectCount(m_cmd, m_buffer->GetBuffer(), m_offset, m_countBuffer->GetBuffer(),
+                                          m_countBufferOffset, m_maxDrawCount, m_stride);
         }
 
         /**
@@ -621,12 +594,12 @@ namespace SF::Engine
         /**
          * @brief Get the buffer containing draw commands
          */
-        [[nodiscard]] VkBuffer GetBuffer() const noexcept { return m_buffer; }
+        [[nodiscard]] Buffer *GetBuffer() const noexcept { return m_buffer; }
 
         /**
          * @brief Get the buffer containing the draw count
          */
-        [[nodiscard]] VkBuffer GetCountBuffer() const noexcept { return m_countBuffer; }
+        [[nodiscard]] Buffer *GetCountBuffer() const noexcept { return m_countBuffer; }
 
         /**
          * @brief Get the maximum number of draws that can be executed
@@ -634,11 +607,11 @@ namespace SF::Engine
         [[nodiscard]] uint32_t GetMaxDrawCount() const noexcept { return m_maxDrawCount; }
 
     private:
-        VkCommandBuffer m_cmd;
-        VkBuffer m_buffer;
-        VkDeviceSize m_offset;
-        VkBuffer m_countBuffer;
-        VkDeviceSize m_countBufferOffset;
+        CommandBuffer m_cmd;
+        Buffer *m_buffer;
+        uint64_t m_offset;
+        Buffer *m_countBuffer;
+        uint64_t m_countBufferOffset;
         uint32_t m_maxDrawCount;
         uint32_t m_stride;
     };
@@ -647,8 +620,8 @@ namespace SF::Engine
      * @brief Helper function to create an indirect draw command structure
      */
     [[nodiscard]] inline VkDrawIndexedIndirectCommand
-    MakeIndexedIndirectCommand(uint32_t indexCount, uint32_t instanceCount, uint32_t firstIndex, int32_t vertexOffset,
-                               uint32_t firstInstance) noexcept
+    MakeIndexedIndirectCommand(const uint32_t indexCount, const uint32_t instanceCount, const uint32_t firstIndex,
+                               const int32_t vertexOffset, const uint32_t firstInstance) noexcept
     {
         return VkDrawIndexedIndirectCommand{.indexCount    = indexCount,
                                             .instanceCount = instanceCount,
@@ -661,7 +634,7 @@ namespace SF::Engine
      * @brief Concept to check if a type supports indirect rendering
      */
     template<typename T>
-    concept IndirectRenderingCommand = requires(T t, VkCommandBuffer cmd) {
+    concept IndirectRenderingCommand = requires(T t, CommandBuffer cmd) {
         { t.record(cmd) } -> std::same_as<void>;
     };
 
@@ -671,31 +644,32 @@ namespace SF::Engine
     class IndirectBatch
     {
     public:
-        explicit IndirectBatch(VkCommandBuffer cmd) : m_cmd(cmd) {}
+        explicit IndirectBatch(const CommandBuffer &cmd) : m_cmd(cmd) {}
 
         template<IndirectRenderingCommand... Commands>
         void Record(Commands &&...cmds)
         {
-            (cmds.record(m_cmd), ...);
+            (cmds.record()(m_cmd), ...);
         }
 
         /**
          * @brief Record a single indirect indexed draw
          */
-        void DrawIndexedIndirect(VkBuffer buffer, VkDeviceSize offset, uint32_t drawCount = 1,
-                                 uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) const
+        void DrawIndexedIndirect(const Buffer &buffer, const uint64_t offset, const uint32_t drawCount = 1,
+                                 const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) const
         {
-            vkCmdDrawIndexedIndirect(m_cmd, buffer, offset, drawCount, stride);
+            vkCmdDrawIndexedIndirect(m_cmd, buffer.GetBuffer(), offset, drawCount, stride);
         }
 
         /**
          * @brief Record indirect indexed draws with count buffer
          */
-        void DrawIndexedIndirectCount(VkBuffer buffer, VkDeviceSize offset, VkBuffer countBuffer,
-                                      VkDeviceSize countBufferOffset, uint32_t maxDrawCount,
-                                      uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) const
+        void DrawIndexedIndirectCount(const Buffer &buffer, const uint64_t offset, const Buffer &countBuffer,
+                                      const uint64_t countBufferOffset, const uint32_t maxDrawCount,
+                                      const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) const
         {
-            vkCmdDrawIndexedIndirectCount(m_cmd, buffer, offset, countBuffer, countBufferOffset, maxDrawCount, stride);
+            vkCmdDrawIndexedIndirectCount(m_cmd, buffer.GetBuffer(), offset, countBuffer.GetBuffer(), countBufferOffset,
+                                          maxDrawCount, stride);
         }
 
     private:
