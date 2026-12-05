@@ -1,5 +1,5 @@
 #pragma once
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 
 #ifndef VK_NO_PROTOTYPES
     #define VK_NO_PROTOTYPES

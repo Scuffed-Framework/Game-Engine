@@ -32,9 +32,9 @@
 // see the note at the bottom of this file) if you'd rather not maintain
 // a second serialization backend.
 
+#include <Core/StlExtensions.hpp>
 #include <Math/Quaternion.hpp>
 #include <Math/Vector.hpp>
-#include <UtilityClasses/StlExtensions.hpp>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -263,8 +263,8 @@ namespace SF::Reflection
                 if constexpr (IsEnumReflectable<FieldT>)
                 {
                     for (std::size_t i = 0; i < enum_count<FieldT>(); ++i)
-                        out.push_back({static_cast<int32_t>(enum_values<FieldT>()[i]),
-                                       std::string(enum_names<FieldT>()[i])});
+                        out.push_back(
+                                {static_cast<int32_t>(enum_values<FieldT>()[i]), std::string(enum_names<FieldT>()[i])});
                 }
                 return out;
             }();

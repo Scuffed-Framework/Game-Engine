@@ -4,6 +4,7 @@
     #undef None
 #endif
 #include <Assets/AssetRef.hpp>
+#include <Core/UUID.hpp>
 #include <EntityComponentSystem/Component.hpp>
 #include <LowLevel/Reflection/RTTI/SerializeContext.hpp>
 #include <LowLevel/XML/XMLModule.hpp>
@@ -11,7 +12,6 @@
 #include <Rendering/RHI/Commands/CommandBuffer.hpp>
 #include <Rendering/RHI/Memory/Buffer.hpp>
 #include <Scene/SceneSerialization.hpp>
-#include <UtilityClasses/UUID.hpp>
 #include <span>
 
 namespace SF::Engine

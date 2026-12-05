@@ -1,7 +1,7 @@
 #pragma once
+#include <Core/ConstructorManagement.hpp>
 #include <Math/KVP.hpp>
 #include <Rendering/RenderSystem.hpp>
-#include <UtilityClasses/NoCopy.hpp>
 
 #include <Rendering/RHI/Memory/Buffer.hpp>
 #include <queue>

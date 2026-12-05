@@ -14,7 +14,7 @@
 #include <Math/Vector.hpp>
 #include <volk.h>
 
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 #include "AsyncComputeLane.hpp"
 #include "EngineRenderpassManager.hpp"
 #include "FrameGraphNode.hpp"
@@ -241,7 +241,13 @@ namespace SF::Engine
         void SetQueue(FrameGraphRenderpassNode &node, FrameGraphRenderpassNode::QueueKind queue);
 
         /// Format of the image a resource currently resolves to (VK_FORMAT_UNDEFINED if none yet).
-        [[nodiscard]] VkFormat FormatOf(ResourceHandle resource) const { return Resolve(resource).format; }
+        [[nodiscard]] VkFormat FormatOf(ResourceHandle resource) const
+        {
+            // Transients know their format before they're allocated (declare-time pipeline creation).
+            if (const auto &t = resources[resource].transient)
+                return t->desc.format;
+            return Resolve(resource).format;
+        }
 
         // ---- Async compute ---------------------------------------------------------------------
         //

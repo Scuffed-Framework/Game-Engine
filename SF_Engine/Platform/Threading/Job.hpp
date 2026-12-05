@@ -1,5 +1,5 @@
 #pragma once
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 #include <execution>
 
 namespace SF::Engine

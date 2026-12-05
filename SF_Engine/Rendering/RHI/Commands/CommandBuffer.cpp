@@ -41,12 +41,55 @@ namespace SF::Engine
         return buffer;
     }
 
-    CommandBuffer::~CommandBuffer()
-    {
-        auto logicalDevice = RenderSystem::Get()->GetLogicalDevice();
+    CommandBuffer::~CommandBuffer() { Free(); }
 
-        vkFreeCommandBuffers(*logicalDevice, commandPool->GetCommandPool(), static_cast<uint32_t>(segments.size()),
-                             segments.data());
+    void CommandBuffer::Free() noexcept
+    {
+        if (segments.empty() || !commandPool)
+            return;
+
+        auto *rs = RenderSystem::Get();
+        if (!rs)
+            return;
+
+        vkFreeCommandBuffers(*rs->GetLogicalDevice(), commandPool->GetCommandPool(),
+                             static_cast<uint32_t>(segments.size()), segments.data());
+        segments.clear();
+        commandBuffer = VK_NULL_HANDLE;
+    }
+
+    CommandBuffer::CommandBuffer(CommandBuffer &&other) noexcept :
+        commandPool(std::move(other.commandPool)), queueType(other.queueType), level(other.level),
+        commandBuffer(other.commandBuffer), running(other.running), asyncCompute(other.asyncCompute),
+        segments(std::move(other.segments)), segmentIndex(other.segmentIndex), lastUsage(other.lastUsage),
+        pendingWaits(std::move(other.pendingWaits))
+    {
+        other.segments.clear();
+        other.commandBuffer = VK_NULL_HANDLE;
+        other.running       = false;
+    }
+
+    CommandBuffer &CommandBuffer::operator=(CommandBuffer &&other) noexcept
+    {
+        if (this == &other)
+            return *this;
+
+        Free();
+        commandPool   = std::move(other.commandPool);
+        queueType     = other.queueType;
+        level         = other.level;
+        commandBuffer = other.commandBuffer;
+        running       = other.running;
+        asyncCompute  = other.asyncCompute;
+        segments      = std::move(other.segments);
+        segmentIndex  = other.segmentIndex;
+        lastUsage     = other.lastUsage;
+        pendingWaits  = std::move(other.pendingWaits);
+
+        other.segments.clear();
+        other.commandBuffer = VK_NULL_HANDLE;
+        other.running       = false;
+        return *this;
     }
 
     void CommandBuffer::BeginRaw(const VkCommandBufferUsageFlags usage)

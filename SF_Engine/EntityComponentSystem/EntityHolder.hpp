@@ -1,7 +1,7 @@
 #pragma once
 
+#include <Core/ConstructorManagement.hpp>
 #include <EntityComponentSystem/Component.hpp>
-#include <UtilityClasses/NoCopy.hpp>
 #include <cstdint>
 #include <memory>
 #include <string>

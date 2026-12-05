@@ -10,9 +10,9 @@
 #include <unordered_set>
 #include <vector>
 
+#include <Core/ConstructorManagement.hpp>
+#include <Core/TypeInformation.hpp>
 #include <LowLevel/Reflection/RTTI/RTTI.hpp>
-#include <UtilityClasses/NoCopy.hpp>
-#include <UtilityClasses/TypeInformation.hpp>
 
 #ifdef Always
     #undef Always
@@ -219,7 +219,8 @@ namespace SF::Engine
         [[nodiscard]] virtual Stage GetStage() const = 0;
 
         /**
-         * @brief Get the module's start up stage (auto-implemented by ModuleRegistar, use by : public ModuleRegistrar<T>)
+         * @brief Get the module's start up stage (auto-implemented by ModuleRegistar, use by : public
+         * ModuleRegistrar<T>)
          */
         [[nodiscard]] virtual StartupStage GetStartupStage() const = 0;
 
@@ -229,7 +230,8 @@ namespace SF::Engine
         [[nodiscard]] virtual TypeId GetTypeId() const = 0;
 
         /**
-         * @brief Get the module's name (for debugging) (auto-implemented by ModuleRegistar, use by : public ModuleRegistrar<T>)
+         * @brief Get the module's name (for debugging) (auto-implemented by ModuleRegistar, use by : public
+         * ModuleRegistrar<T>)
          */
         [[nodiscard]] virtual std::string_view GetName() const = 0;
     };

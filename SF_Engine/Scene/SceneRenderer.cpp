@@ -123,11 +123,15 @@ namespace SF::Engine
         // per-pass notes below for what's deliberately left out and why.
         auto &graph = GetFrameGraph();
 
-        const auto albedo = graph.ImportResource("gbuf_albedo", ResolveColorAttachment("gbuf_albedo"));
-        const auto normal = graph.ImportResource("gbuf_normal", ResolveColorAttachment("gbuf_normal"));
-        const auto pbr    = graph.ImportResource("gbuf_pbr", ResolveColorAttachment("gbuf_pbr"));
-        const auto depth  = graph.ImportResource("gbuf_depth", ResolveDepthAttachment("gbuf_depth"));
-        const auto hdr    = graph.ImportResource("hdr", ResolveColorAttachment("hdr"));
+        // restLayout = what RhiRenderStage::EndStage leaves each attachment in; async compute
+        // passes need it for queue ownership transfers.
+        constexpr auto kColorRest = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+        constexpr auto kDepthRest = VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+        const auto albedo = graph.ImportResource("gbuf_albedo", ResolveColorAttachment("gbuf_albedo"), {}, kColorRest);
+        const auto normal = graph.ImportResource("gbuf_normal", ResolveColorAttachment("gbuf_normal"), {}, kColorRest);
+        const auto pbr    = graph.ImportResource("gbuf_pbr", ResolveColorAttachment("gbuf_pbr"), {}, kColorRest);
+        const auto depth  = graph.ImportResource("gbuf_depth", ResolveDepthAttachment("gbuf_depth"), {}, kDepthRest);
+        const auto hdr    = graph.ImportResource("hdr", ResolveColorAttachment("hdr"), {}, kColorRest);
 
         auto &gbufferNode = graph.AddPass("GBuffer", *gbuffer_);
         graph.Create(gbufferNode, albedo, ResourceUsage::ColorAttachment);

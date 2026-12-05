@@ -6,8 +6,8 @@
 
 #include <volk.h>
 
+#include <Core/ConstructorManagement.hpp>
 #include <Rendering/RHI/Commands/CommandBuffer.hpp>
-#include <UtilityClasses/NoCopy.hpp>
 
 namespace SF::Engine
 {
@@ -54,8 +54,8 @@ namespace SF::Engine
         uint64_t forkValue_   = 0;
 
         std::vector<std::vector<std::unique_ptr<CommandBuffer>>> ring_;
-        size_t slot_           = 0;
-        size_t usedThisFrame_  = 0;
+        size_t slot_            = 0;
+        size_t usedThisFrame_   = 0;
         CommandBuffer *current_ = nullptr;
         bool active_            = false;
     };

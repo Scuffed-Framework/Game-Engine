@@ -248,7 +248,7 @@ namespace SF::Engine
                 if (id == 0) // once per frame, not once per surface
                 {
                     ZoneScopedN("onRecordViewports");
-                    onRecordViewports.Broadcast(*commandBuffer, perSurfaceBuffer->currentFrame);
+                    onRecordViewports.Broadcast(*commandBuffer.get(), perSurfaceBuffer->currentFrame);
                 }
 
                 // Async compute: close a fork whose first consumer lives in this stage, then (below)
@@ -471,8 +471,8 @@ namespace SF::Engine
     const std::shared_ptr<CommandPool> &RenderSystem::GetComputeCommandPool()
     {
         if (!computeCommandPool)
-            computeCommandPool = std::make_shared<CommandPool>(std::this_thread::get_id(),
-                                                               logicalDevice->GetComputeFamily());
+            computeCommandPool =
+                    std::make_shared<CommandPool>(std::this_thread::get_id(), logicalDevice->GetComputeFamily());
         return computeCommandPool;
     }
 

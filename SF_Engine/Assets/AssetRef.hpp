@@ -1,7 +1,7 @@
 #pragma once
 
 #include <Assets/AssetPipeline.hpp>
-#include <UtilityClasses/UUID.hpp>
+#include <Core/UUID.hpp>
 #include <memory>
 #include <type_traits>
 

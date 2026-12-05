@@ -17,7 +17,7 @@
 #include <Scene/Scene.hpp>
 #include <Scene/SceneManager.hpp>
 
-#include <UtilityClasses/StlExtensions.hpp>
+#include <Core/StlExtensions.hpp>
 
 #include "../Wizards/Shaders.hpp"
 #include "Panels.hpp"

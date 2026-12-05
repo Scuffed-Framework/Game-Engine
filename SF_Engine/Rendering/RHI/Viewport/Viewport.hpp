@@ -1,9 +1,9 @@
 #pragma once
+#include <Core/ConstructorManagement.hpp>
 #include <Gui/ImGui/ocornut/imgui_impl_vulkan.h>
 #include <Rendering/Camera/Camera.hpp>
 #include <Rendering/RHI/Images/Image.hpp>
 #include <Rendering/RenderSystem.hpp>
-#include <UtilityClasses/NoCopy.hpp>
 #include <array>
 #include <memory>
 #include <optional>

@@ -1,10 +1,10 @@
 #pragma once
 
+#include <Core/UUID.hpp>
 #include <Engine/Log/Log.hpp>
 #include <Engine/Module.hpp>
 #include <LowLevel/Reflection/RTTI/RTTICast.hpp>
 #include <LowLevel/XML/XMLModule.hpp>
-#include <UtilityClasses/UUID.hpp>
 #include <array>
 #include <filesystem>
 #include <functional>
@@ -24,9 +24,9 @@ namespace SF::Engine
     // AssetType enum). Filled in at registration, looked up through AssetBase::GetAssetClass().
     struct AssetClassDesc
     {
-        std::string displayName = "Asset"; // "Material", "Mesh", ... shown in the browser
+        std::string displayName = "Asset";                      // "Material", "Mesh", ... shown in the browser
         std::array<float, 4> accent{0.60f, 0.60f, 0.60f, 1.0f}; // type colour bar on browser cards
-        const char *glyph = nullptr;                             // icon-font glyph (UTF-8), null = generic file
+        const char *glyph = nullptr;                            // icon-font glyph (UTF-8), null = generic file
     };
 
     struct AssetClassInfo : AssetClassDesc

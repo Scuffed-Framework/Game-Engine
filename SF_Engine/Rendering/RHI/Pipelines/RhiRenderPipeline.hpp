@@ -131,7 +131,7 @@ namespace SF::Engine
                 Depth depth = Depth::ReadWrite, VkPrimitiveTopology topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST,
                 VkPolygonMode polygonMode = VK_POLYGON_MODE_FILL, VkCullModeFlags cullMode = VK_CULL_MODE_BACK_BIT,
                 VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE, bool pushDescriptors = false,
-                std::vector<VkDescriptorSetLayout> additionalLayouts = {}, Blend blend = Blend::PremultipliedAlpha,
+                std::vector<VkDescriptorSetLayout> additionalLayouts = {}, Blend blend = Blend::Opaque,
                 std::vector<VkPipelineColorBlendAttachmentState> blendStates = {}, uint32_t patchControlPoints = 0);
 
         ~RhiRenderPipeline() override;

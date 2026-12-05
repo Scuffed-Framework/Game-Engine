@@ -8,12 +8,13 @@
 #include "RHI/Bindless/Bindless.hpp"
 #include "RHI/Commands/CommandBuffer.hpp"
 #include "RHI/Commands/CommandPool.hpp"
+#include "RHI/Memory/Buffer.hpp"
 #include "RHI/Renderpass/RhiSwapchain.hpp"
 #include "RHI/Surface/Surface.hpp"
 #include "Renderer.hpp"
 
 #include <Communication/Delegates/MultiCastDelegate.hpp>
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 
 #include <filesystem>
 #include <thread>
@@ -226,10 +227,10 @@ namespace SF::Engine
     public:
         VmaAllocator *GetAllocator() { return &alloc; }
 
-        MulticastDelegate<VkCommandBuffer, size_t> &OnRecordViewports() { return onRecordViewports; }
+        MulticastDelegate<CommandBuffer &, size_t> &OnRecordViewports() { return onRecordViewports; }
 
     private:
-        MulticastDelegate<VkCommandBuffer, size_t> onRecordViewports;
+        MulticastDelegate<CommandBuffer &, size_t> onRecordViewports;
     };
 
     /**
@@ -493,130 +494,6 @@ namespace SF::Engine
     };
 
     /**
-     * @brief Modern render pass recording with dynamic rendering (Vulkan 1.3+)
-     */
-    class ScopedDynamicRendering : NoTransfer
-    {
-    public:
-        ScopedDynamicRendering(const CommandBuffer &cmd, const VkRenderingInfo &renderingInfo) : m_cmd(cmd)
-        {
-            vkCmdBeginRendering(m_cmd, &renderingInfo);
-        }
-
-        ~ScopedDynamicRendering() override { vkCmdEndRendering(m_cmd); }
-
-    private:
-        CommandBuffer m_cmd;
-    };
-
-    /**
-     * @brief Modern indirect indexed rendering command recording with RAII
-     *
-     * Records a single indirect indexed draw command or multiple with count
-     */
-    class IndirectIndexedRendering : NoCopy, NoMove
-    {
-    public:
-        /**
-         * @brief Construct for multiple indirect draws
-         *
-         * @param cmd Command buffer to record to
-         * @param buffer Buffer containing draw commands
-         * @param offset Offset into the buffer
-         * @param drawCount Number of draws to execute
-         * @param stride Stride between commands
-         */
-        IndirectIndexedRendering(const CommandBuffer &cmd, Buffer &buffer, const uint64_t offset,
-                                 const uint32_t drawCount, const uint32_t stride) :
-            m_cmd(cmd), m_buffer(&buffer), m_offset(offset), m_drawCount(drawCount), m_stride(stride)
-        {
-            vkCmdDrawIndexedIndirect(m_cmd, m_buffer->GetBuffer(), m_offset, m_drawCount, m_stride);
-        };
-
-        /**
-         * @brief Get the command buffer
-         */
-        [[nodiscard]] CommandBuffer Get() const noexcept { return m_cmd; }
-
-        /**
-         * @brief Get the buffer containing draw commands
-         */
-        [[nodiscard]] Buffer *GetBuffer() const noexcept { return m_buffer; }
-
-        /**
-         * @brief Get the number of draws that will be executed
-         */
-        [[nodiscard]] uint32_t GetDrawCount() const noexcept { return m_drawCount; }
-
-    private:
-        CommandBuffer m_cmd;
-        Buffer *m_buffer;
-        uint64_t m_offset;
-        uint32_t m_drawCount;
-        uint32_t m_stride;
-    };
-
-    /**
-     * @brief Extended version with indirect count buffer support (Vulkan 1.2+)
-     *
-     * Uses vkCmdDrawIndexedIndirectCount for when the draw count is on the GPU
-     */
-    class IndirectIndexedCountRendering : NoCopy, NoMove
-    {
-    public:
-        /**
-         * @brief Construct for indirect draws with GPU-controlled count
-         *
-         * @param cmd Command buffer to record to
-         * @param buffer Buffer containing draw commands
-         * @param offset Offset into the buffer
-         * @param countBuffer Buffer containing the draw count
-         * @param countBufferOffset Offset into the count buffer
-         * @param maxDrawCount Maximum number of draws to execute
-         * @param stride Stride between commands
-         */
-        IndirectIndexedCountRendering(const CommandBuffer &cmd, Buffer &buffer, const uint64_t offset,
-                                      Buffer &countBuffer, const uint64_t countBufferOffset,
-                                      const uint32_t maxDrawCount,
-                                      const uint32_t stride = sizeof(VkDrawIndexedIndirectCommand)) :
-            m_cmd(cmd), m_buffer(&buffer), m_offset(offset), m_countBuffer(&countBuffer),
-            m_countBufferOffset(countBufferOffset), m_maxDrawCount(maxDrawCount), m_stride(stride)
-        {
-            vkCmdDrawIndexedIndirectCount(m_cmd, m_buffer->GetBuffer(), m_offset, m_countBuffer->GetBuffer(),
-                                          m_countBufferOffset, m_maxDrawCount, m_stride);
-        }
-
-        /**
-         * @brief Get the command buffer
-         */
-        [[nodiscard]] VkCommandBuffer Get() const noexcept { return m_cmd; }
-
-        /**
-         * @brief Get the buffer containing draw commands
-         */
-        [[nodiscard]] Buffer *GetBuffer() const noexcept { return m_buffer; }
-
-        /**
-         * @brief Get the buffer containing the draw count
-         */
-        [[nodiscard]] Buffer *GetCountBuffer() const noexcept { return m_countBuffer; }
-
-        /**
-         * @brief Get the maximum number of draws that can be executed
-         */
-        [[nodiscard]] uint32_t GetMaxDrawCount() const noexcept { return m_maxDrawCount; }
-
-    private:
-        CommandBuffer m_cmd;
-        Buffer *m_buffer;
-        uint64_t m_offset;
-        Buffer *m_countBuffer;
-        uint64_t m_countBufferOffset;
-        uint32_t m_maxDrawCount;
-        uint32_t m_stride;
-    };
-
-    /**
      * @brief Helper function to create an indirect draw command structure
      */
     [[nodiscard]] inline VkDrawIndexedIndirectCommand
@@ -644,7 +521,7 @@ namespace SF::Engine
     class IndirectBatch
     {
     public:
-        explicit IndirectBatch(const CommandBuffer &cmd) : m_cmd(cmd) {}
+        explicit IndirectBatch(const CommandBuffer *cmd) : m_cmd(cmd) {}
 
         template<IndirectRenderingCommand... Commands>
         void Record(Commands &&...cmds)
@@ -673,7 +550,6 @@ namespace SF::Engine
         }
 
     private:
-        VkCommandBuffer m_cmd;
+        CommandBuffer m_cmd;
     };
-
 } // namespace SF::Engine

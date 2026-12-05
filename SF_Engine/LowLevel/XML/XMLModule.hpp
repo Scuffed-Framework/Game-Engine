@@ -1,6 +1,6 @@
 #pragma once
 #ifdef None
-#undef None
+    #undef None
 #endif
 
 #include <Engine/Module.hpp>
@@ -13,8 +13,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include <Core/UUID.hpp>
 #include <LowLevel/Reflection/RTTI/RTTI.hpp>
-#include <UtilityClasses/UUID.hpp>
 #include <charconv>
 #include <concepts>
 #include <format>

@@ -2,7 +2,7 @@
 #include <Globals.hpp>
 #include <atomic>
 
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 
 namespace SF::Engine
 {

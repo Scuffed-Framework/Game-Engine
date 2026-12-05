@@ -8,7 +8,7 @@
 #include <span>
 #include <string>
 
-#include "UtilityClasses/StlExtensions.hpp"
+#include <Core/StlExtensions.hpp>
 
 namespace SF::Engine
 {

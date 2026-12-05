@@ -3,8 +3,8 @@
 #include <memory>
 #include <vector>
 
+#include <Core/ConstructorManagement.hpp>
 #include <Rendering/RHI/Descriptors/DescriptorSet.hpp>
-#include <UtilityClasses/NoCopy.hpp>
 #include "FrameGraph.hpp"
 
 namespace SF::Engine
@@ -34,8 +34,8 @@ namespace SF::Engine
         GraphDescriptorSet &Storage(uint32_t binding, ResourceHandle resource);
 
         // Non-graph binding, written on the next Refresh(); call again to rebind.
-        GraphDescriptorSet &Buffer(uint32_t binding, VkBuffer buffer, VkDescriptorType type,
-                                   VkDeviceSize offset = 0, VkDeviceSize range = VK_WHOLE_SIZE);
+        GraphDescriptorSet &Buffer(uint32_t binding, VkBuffer buffer, VkDescriptorType type, VkDeviceSize offset = 0,
+                                   VkDeviceSize range = VK_WHOLE_SIZE);
 
         void Refresh();
 
@@ -60,17 +60,17 @@ namespace SF::Engine
             uint32_t binding;
 
             // Image
-            ResourceHandle resource       = 0;
-            VkDescriptorType type         = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-            VkImageLayout layout          = VK_IMAGE_LAYOUT_UNDEFINED;
-            VkSampler sampler             = VK_NULL_HANDLE;
-            uint64_t writtenGeneration    = 0; // 0 = never written (FrameGraph generations start at 1)
+            ResourceHandle resource    = 0;
+            VkDescriptorType type      = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+            VkImageLayout layout       = VK_IMAGE_LAYOUT_UNDEFINED;
+            VkSampler sampler          = VK_NULL_HANDLE;
+            uint64_t writtenGeneration = 0; // 0 = never written (FrameGraph generations start at 1)
 
             // Buffer
-            VkBuffer buffer       = VK_NULL_HANDLE;
-            VkDeviceSize offset   = 0;
-            VkDeviceSize range    = VK_WHOLE_SIZE;
-            bool dirty            = true;
+            VkBuffer buffer     = VK_NULL_HANDLE;
+            VkDeviceSize offset = 0;
+            VkDeviceSize range  = VK_WHOLE_SIZE;
+            bool dirty          = true;
         };
 
         Binding &Slot(uint32_t binding, Kind kind);

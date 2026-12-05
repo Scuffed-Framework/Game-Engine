@@ -1,4 +1,5 @@
 #pragma once
+#include <Core/ConstructorManagement.hpp>
 
 #ifndef VK_NO_PROTOTYPES
     #define VK_NO_PROTOTYPES
@@ -30,8 +31,8 @@ namespace SF::Engine
     /// One semaphore wait/signal of a vkQueueSubmit2. `value` is ignored for binary semaphores.
     struct SemaphoreOp
     {
-        VkSemaphore semaphore     = VK_NULL_HANDLE;
-        uint64_t value            = 0;
+        VkSemaphore semaphore       = VK_NULL_HANDLE;
+        uint64_t value              = 0;
         VkPipelineStageFlags2 stage = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
     };
 
@@ -50,7 +51,7 @@ namespace SF::Engine
      * the work it records is cut into separate queue submissions. FrameGraph async compute uses
      * this to insert cross-queue semaphore waits/signals mid-frame.
      */
-    class CommandBuffer
+    class CommandBuffer : NoCopy
     {
     public:
         /**
@@ -60,13 +61,17 @@ namespace SF::Engine
          * @param queueType The queue to run this command buffer on.
          * @param bufferLevel The buffer level.
          */
-        explicit CommandBuffer(bool begin = true, VkQueueFlagBits queueType = VK_QUEUE_GRAPHICS_BIT,
-                               VkCommandBufferLevel bufferLevel = VK_COMMAND_BUFFER_LEVEL_PRIMARY);
+        CommandBuffer(bool begin = true, VkQueueFlagBits queueType = VK_QUEUE_GRAPHICS_BIT,
+                      VkCommandBufferLevel bufferLevel = VK_COMMAND_BUFFER_LEVEL_PRIMARY);
 
         /// Async compute command buffer (compute-family pool, compute queue).
         explicit CommandBuffer(AsyncComputeTag, bool begin = false);
 
-        ~CommandBuffer();
+        ~CommandBuffer() override;
+
+        // Owns VkCommandBuffer handles: copying would free them twice. Moving transfers them.
+        CommandBuffer(CommandBuffer &&other) noexcept;
+        CommandBuffer &operator=(CommandBuffer &&other) noexcept;
 
         /**
          * Begins the recording state for this command buffer.
@@ -116,6 +121,8 @@ namespace SF::Engine
         [[nodiscard]] bool IsAsyncCompute() const { return asyncCompute; }
 
     private:
+        void Free() noexcept;
+
         [[nodiscard]] VkQueue GetQueue() const;
         [[nodiscard]] VkCommandBuffer AllocateSegment() const;
         void BeginRaw(VkCommandBufferUsageFlags usage);

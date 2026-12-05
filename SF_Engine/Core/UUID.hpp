@@ -349,11 +349,7 @@ namespace SF::Engine
         return UUID::FromStringConstexpr(str);
     }
 
-    // Null UUID constant - constexpr
     constexpr auto NullUUID = UUID();
-
-    // Predefined UUIDs (compile-time)
-    constexpr auto UUID_Zero = UUID();
     constexpr auto UUID_Max =
             UUID({0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF});
 

@@ -1,8 +1,8 @@
 #pragma once
 
+#include <Core/TypeInformation.hpp>
 #include <Engine/Log/Log.hpp>
 #include <LowLevel/XML/XMLModule.hpp>
-#include <UtilityClasses/TypeInformation.hpp>
 #include <functional>
 #include <memory>
 #include <string>

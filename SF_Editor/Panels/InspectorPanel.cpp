@@ -7,7 +7,7 @@
 #include <LowLevel/Reflection/ReflectedTypes.hpp>
 #include <Math/Transform.hpp>
 #include <Scene/SceneManager.hpp>
-#include <UtilityClasses/StlExtensions.hpp>
+#include <Core/StlExtensions.hpp>
 #include "Panels.hpp"
 
 namespace SF::Engine

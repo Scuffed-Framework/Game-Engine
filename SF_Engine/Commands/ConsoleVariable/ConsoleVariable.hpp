@@ -4,9 +4,10 @@
 #include <string>
 #include <string_view>
 
+#include <Core/StreamFactory.hpp>
 #include <Engine/Module.hpp>
+#include <LowLevel/Reflection/Static/StaticReflection.hpp>
 #include <LowLevel/XML/XMLModule.hpp>
-#include <UtilityClasses/StreamFactory.hpp>
 
 #ifdef Always
     #undef Always
@@ -69,6 +70,10 @@ namespace SF::Engine
                     return true;
                 }
                 return false;
+            } else if constexpr (std::is_enum_v<V>)
+            {
+                Value = Reflection::enum_cast<V>(str);
+                return true;
             } else if constexpr (std::is_arithmetic_v<V>)
             {
                 V parsed{};
@@ -92,6 +97,9 @@ namespace SF::Engine
             } else if constexpr (std::is_arithmetic_v<V>)
             {
                 return std::string(std::to_string(Value));
+            } else if constexpr (std::is_enum_v<V>)
+            {
+                return std::string(Reflection::enum_names<V>()[Reflection::enum_index(Value)]);
             } else
             {
                 return Value;
@@ -115,6 +123,9 @@ namespace SF::Engine
             CVar.GetAttribute("Value", Value);
             CVar.GetAttribute("LastValue", LastValue);
         }
+
+        V GetLastValue() { return LastValue; }
+        V GetCurrentValue() { return Value; }
     };
 
     class ConsoleVariableRegistry : public ModuleRegistrar<ConsoleVariableRegistry>

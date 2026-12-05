@@ -6,7 +6,7 @@
     #define VK_NO_PROTOTYPES
 #endif
 
-#include <UtilityClasses/Export.hpp>
+#include <Core/Export.hpp>
 #include <volk.h>
 
 namespace SF::Engine
@@ -18,7 +18,7 @@ namespace SF::Engine
     {
     public:
         /// @param queueFamily Family the pool allocates for; defaults to the graphics family.
-        explicit CommandPool(const std::thread::id &threadId = std::this_thread::get_id(),
+        explicit CommandPool(const std::thread::id &threadId     = std::this_thread::get_id(),
                              std::optional<uint32_t> queueFamily = std::nullopt);
 
         ~CommandPool();

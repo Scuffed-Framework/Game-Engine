@@ -5,7 +5,7 @@
 #include <Gui/ImGui/ocornut/imgui_stdlib.h>
 #include <Rendering/RHI/Images/Image.hpp>
 #include <Scene/SceneManager.hpp>
-#include <UtilityClasses/StlExtensions.hpp>
+#include <Core/StlExtensions.hpp>
 #include <utility>
 #include "Gui/ImGui/CommonGuiFunctions.hpp"
 #include "Panels.hpp"

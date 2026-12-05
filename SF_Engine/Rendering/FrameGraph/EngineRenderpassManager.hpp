@@ -2,10 +2,10 @@
 
 #include <functional>
 
+#include <Core/ConstructorManagement.hpp>
+#include <Core/TypeInformation.hpp>
 #include <Rendering/RHI/Commands/CommandBuffer.hpp>
 #include <Rendering/RHI/Pipelines/Pipeline.hpp>
-#include <UtilityClasses/NoCopy.hpp>
-#include <UtilityClasses/TypeInformation.hpp>
 #include "EngineRenderpassInitRegistry.hpp"
 
 namespace SF::Engine

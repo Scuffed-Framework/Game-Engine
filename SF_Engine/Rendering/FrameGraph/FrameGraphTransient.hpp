@@ -7,7 +7,7 @@
 
 #include <volk.h>
 
-#include <UtilityClasses/NoCopy.hpp>
+#include <Core/ConstructorManagement.hpp>
 
 namespace SF::Engine
 {
@@ -37,10 +37,10 @@ namespace SF::Engine
 
     struct TransientImage
     {
-        VkImage image              = VK_NULL_HANDLE;
-        VkImageView view           = VK_NULL_HANDLE;
-        VkFormat format            = VK_FORMAT_UNDEFINED;
-        VkImageAspectFlags aspect  = VK_IMAGE_ASPECT_COLOR_BIT;
+        VkImage image             = VK_NULL_HANDLE;
+        VkImageView view          = VK_NULL_HANDLE;
+        VkFormat format           = VK_FORMAT_UNDEFINED;
+        VkImageAspectFlags aspect = VK_IMAGE_ASPECT_COLOR_BIT;
     };
 
     /**

@@ -9,6 +9,7 @@
 #include "EngineRenderpassManager.hpp"
 #include "FrameGraph.hpp"
 #include "FrameGraphDraw.hpp"
+#include <Rendering/RHI/Pipelines/RenderTargetFormats.hpp>
 
 namespace SF::Engine
 {
@@ -102,6 +103,48 @@ namespace SF::Engine
 
         /// Run the execute lambda in PreRender() (outside the render pass) instead of Render().
         void Compute() { phase_ = Phase::PreRender; }
+
+        /**
+         * Run this (compute-only) pass on the dedicated async compute queue. Implies Compute().
+         * The graph plans a fork/join around it (see FrameGraph async compute notes). Rules:
+         *  - it may not depend on a graphics-queue pass of the SAME render stage;
+         *  - while it runs, no graphics pass may touch the images it touches (queue ownership);
+         *  - imported images it touches need a restLayout (FrameGraph::ImportResource);
+         *  - buffers are not tracked: it may only use buffers no concurrent graphics work touches.
+         * Ignored (runs inline) when the device has no dedicated compute family.
+         */
+        void AsyncCompute()
+        {
+            graph_.SetQueue(node_, FrameGraphRenderpassNode::QueueKind::AsyncCompute);
+            phase_ = Phase::PreRender;
+        }
+
+        // ---- Render targets (what pipelines are built from) --------------------------------------
+
+        /// Declares `h` as colour output `slot` of this pass. Declare the matching Write()/Create()
+        /// access separately. Pipelines then come from Targets().
+        ResourceHandle ColorAttachment(ResourceHandle h, uint32_t slot)
+        {
+            graph_.SetColorTarget(node_, slot, h);
+            return h;
+        }
+
+        ResourceHandle DepthAttachment(ResourceHandle h)
+        {
+            graph_.SetDepthTarget(node_, h);
+            return h;
+        }
+
+        /// Formats of the attachments declared so far, for RenderPipelineBuilder::Create(Targets()).
+        [[nodiscard]] RenderTargetFormats Targets() const
+        {
+            RenderTargetFormats t;
+            for (const ResourceHandle h: node_.ColorTargets())
+                t.color.push_back(h == ~0u ? VK_FORMAT_UNDEFINED : graph_.FormatOf(h));
+            if (const auto d = node_.DepthTarget())
+                t.depth = graph_.FormatOf(*d);
+            return t;
+        }
 
         [[nodiscard]] Phase GetPhase() const { return phase_; }
 

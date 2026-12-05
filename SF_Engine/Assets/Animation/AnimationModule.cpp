@@ -1,7 +1,7 @@
 #include "AnimationModule.hpp"
 
+#include <Core/StlExtensions.hpp>
 #include <Engine/Log/Log.hpp>
-#include <UtilityClasses/StlExtensions.hpp>
 
 #include <algorithm>
 #include <array>
